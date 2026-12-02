@@ -1,6 +1,7 @@
 #include <gtk/gtk.h>
 #include <gtk4-layer-shell.h>
 #include "reloj.hpp"
+#include "espacios.hpp"
 
 
 static void abrirBarra(GtkApplication* app, gpointer)
@@ -40,10 +41,10 @@ static void abrirBarra(GtkApplication* app, gpointer)
     g_object_unref(estilo);
 
     auto* contenido = GTK_CENTER_BOX(gtk_center_box_new());
-    auto* nombre = gtk_label_new("Nyanix");
+    auto* espacio = crearIndicadorEspacio();
     auto* reloj = crearReloj();
 
-    gtk_center_box_set_start_widget(contenido, nombre);
+    gtk_center_box_set_start_widget(contenido, espacio);
     gtk_center_box_set_center_widget(contenido, reloj);
     gtk_window_set_child(barra, GTK_WIDGET(contenido));
     gtk_window_present(barra);

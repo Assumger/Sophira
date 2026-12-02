@@ -8,6 +8,7 @@ pkgs.mkShell {
   ];
 
   buildInputs = with pkgs; [
+    json-glib
     gtk4
     gtk4-layer-shell
   ];
