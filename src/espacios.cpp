@@ -3,6 +3,7 @@
 #include <gio/gio.h>
 #include <json-glib/json-glib.h>
 #include <algorithm>
+#include <cstring>
 #include <vector>
 #include <string>
 
@@ -53,9 +54,61 @@ void terminar(Escucha* escucha, const GError* error)
     delete escucha;
 }
 
+// Niri recibe las acciones en una conexión distinta de la suscripción a eventos.
+void enviarEnfoque(gpointer datos, gpointer)
+{
+    g_autofree char* peticion = static_cast<char*>(datos);
+    const char* ruta = g_getenv("NIRI_SOCKET");
+    if (!ruta || !*ruta)
+        return;
+    g_autoptr(GSocketClient) cliente = g_socket_client_new();
+    g_socket_client_set_timeout(cliente, 3);
+    g_autoptr(GSocketAddress) direccion = g_unix_socket_address_new(ruta);
+    g_autoptr(GError) error = nullptr;
+    g_autoptr(GSocketConnection) conexion = g_socket_client_connect(
+        cliente, G_SOCKET_CONNECTABLE(direccion), nullptr, &error);
+    if (conexion) {
+        auto* flujo = G_IO_STREAM(conexion);
+        if (g_output_stream_write_all(g_io_stream_get_output_stream(flujo), peticion,
+                                      std::strlen(peticion), nullptr, nullptr, &error)) {
+            g_autoptr(GDataInputStream) entrada = g_data_input_stream_new(g_io_stream_get_input_stream(flujo));
+            g_autofree char* linea = g_data_input_stream_read_line(entrada, nullptr, nullptr, &error);
+            if (linea) {
+                g_autoptr(JsonParser) parser = json_parser_new();
+                if (json_parser_load_from_data(parser, linea, -1, &error)) {
+                    auto* raiz = json_parser_get_root(parser);
+                    if (raiz && JSON_NODE_HOLDS_OBJECT(raiz) &&
+                        json_object_has_member(json_node_get_object(raiz), "Ok"))
+                        return;
+                    g_warning("Niri rechazó el cambio de espacio: %s", linea);
+                    return;
+                }
+            }
+        }
+    }
+    g_warning("No pude cambiar de espacio: %s", error ? error->message : "conexión cerrada");
+}
+
+void alPulsar(GtkButton* boton, gpointer datos)
+{
+    auto* grupo = gtk_widget_get_parent(GTK_WIDGET(boton));
+    auto* cola = static_cast<GThreadPool*>(g_object_get_data(G_OBJECT(grupo), "acciones-niri"));
+    if (!cola)
+        return;
+    g_autoptr(GError) error = nullptr;
+    // GLib añade la tarea a la cola incluso si falla la creación de un hilo.
+    if (!g_thread_pool_push(cola, g_strdup(static_cast<const char*>(datos)), &error))
+        g_warning("No pude iniciar la tarea de enfoque: %s", error->message);
+}
+
 GtkWidget* crearElemento(const Espacio& espacio)
 {
-    return gtk_label_new(std::to_string(espacio.indice).c_str());
+    auto* boton = gtk_button_new_with_label(std::to_string(espacio.indice).c_str());
+    gtk_button_set_has_frame(GTK_BUTTON(boton), false);
+    auto* peticion = g_strdup_printf("{\"Action\":{\"FocusWorkspace\":{\"reference\":{\"Id\":%" G_GINT64_FORMAT "}}}}\n", espacio.id);
+    g_signal_connect_data(boton, "clicked", G_CALLBACK(alPulsar), peticion,
+                          [](gpointer datos, GClosure*) { g_free(datos); }, G_CONNECT_DEFAULT);
+    return boton;
 }
 
 void mostrarEnfocado(Escucha* escucha, gint64 id, bool reconstruir)
@@ -191,6 +244,15 @@ GtkWidget* crearIndicadorEspacio()
     const char* ruta = g_getenv("NIRI_SOCKET");
     if (!ruta || !*ruta)
         return grupo;
+
+    g_autoptr(GError) error = nullptr;
+    auto* cola = g_thread_pool_new_full(enviarEnfoque, nullptr, g_free, 1, false, &error);
+    if (cola)
+        g_object_set_data_full(G_OBJECT(grupo), "acciones-niri", cola, [](gpointer datos) {
+            g_thread_pool_free(static_cast<GThreadPool*>(datos), true, false);
+        });
+    else
+        g_warning("No pude preparar los clics de la barra: %s", error->message);
 
     auto* escucha = new Escucha{};
     escucha->grupo = GTK_BOX(grupo);

@@ -43,6 +43,16 @@ static void abrirBarra(GtkApplication* app, gpointer)
             color: #ffffff;
             box-shadow: inset 0 -2px #dedede;
         }
+        .barra .espacios button {
+            min-width: 0;
+            min-height: 0;
+            padding: 0;
+            border-radius: 0;
+        }
+
+        .barra .espacios button:hover {
+            background-color: #303030;
+        }
     )");
     gtk_style_context_add_provider_for_display(
         gtk_widget_get_display(GTK_WIDGET(barra)),
