@@ -16,6 +16,7 @@ executable(
   'src/espacios.cpp',
   'src/bateria.cpp',
   'src/volumen.cpp',
+  install: true,
   dependencies: [
     dependency('json-glib-1.0'),
     dependency('libpulse'),
