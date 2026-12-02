@@ -9,6 +9,7 @@ pkgs.mkShell {
 
   buildInputs = with pkgs; [
     json-glib
+    libpulseaudio
     gtk4
     gtk4-layer-shell
   ];
