@@ -1,16 +1,63 @@
 #include <gtk/gtk.h>
 #include <gtk4-layer-shell.h>
-#include <iostream>
 
-int main()
+static void abrirBarra(GtkApplication* app, gpointer)
 {
-    std::cout << "GTK "
-              << gtk_get_major_version() << '.'
-              << gtk_get_minor_version() << '.'
-              << gtk_get_micro_version() << '\n';
+    auto* barra = GTK_WINDOW(gtk_application_window_new(app));
 
-    std::cout << "GTK4 Layer Shell "
-              << gtk_layer_get_major_version() << '.'
-              << gtk_layer_get_minor_version() << '.'
-              << gtk_layer_get_micro_version() << '\n';
+    gtk_layer_init_for_window(barra);
+    gtk_layer_set_namespace(barra, "nyanixShell");
+    gtk_layer_set_layer(barra, GTK_LAYER_SHELL_LAYER_TOP);
+    gtk_layer_set_anchor(barra, GTK_LAYER_SHELL_EDGE_TOP, true);
+    gtk_layer_set_anchor(barra, GTK_LAYER_SHELL_EDGE_LEFT, true);
+    gtk_layer_set_anchor(barra, GTK_LAYER_SHELL_EDGE_RIGHT, true);
+
+    // dejo que niri reserve lo que mida la barra
+    gtk_layer_auto_exclusive_zone_enable(barra);
+
+    gtk_widget_add_css_class(GTK_WIDGET(barra), "barra");
+    auto* estilo = gtk_css_provider_new();
+    gtk_css_provider_load_from_string(estilo, R"(
+        window.barra {
+            background-color: #161616;
+            color: #ededed;
+        }
+
+        .barra label {
+            font-family: Inter, sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 4px 12px;
+        }
+    )");
+    gtk_style_context_add_provider_for_display(
+        gtk_widget_get_display(GTK_WIDGET(barra)),
+        GTK_STYLE_PROVIDER(estilo),
+        GTK_STYLE_PROVIDER_PRIORITY_APPLICATION
+    );
+    g_object_unref(estilo);
+
+    auto* contenido = GTK_CENTER_BOX(gtk_center_box_new());
+    auto* nombre = gtk_label_new("Nyanix");
+    auto* reloj = gtk_label_new("--:--");
+
+    gtk_center_box_set_start_widget(contenido, nombre);
+    gtk_center_box_set_center_widget(contenido, reloj);
+    gtk_window_set_child(barra, GTK_WIDGET(contenido));
+    gtk_window_present(barra);
+}
+
+int main(int argc, char* argv[])
+{
+    if (!gtk_init_check() || !gtk_layer_is_supported()) {
+        g_printerr("Abre la barra dentro de tu sesión de Niri.\n");
+        return 1;
+    }
+
+    auto* app = gtk_application_new(nullptr, G_APPLICATION_NON_UNIQUE);
+    g_signal_connect(app, "activate", G_CALLBACK(abrirBarra), nullptr);
+
+    int resultado = g_application_run(G_APPLICATION(app), argc, argv);
+    g_object_unref(app);
+    return resultado;
 }
