@@ -2,6 +2,7 @@
 #include <gtk4-layer-shell.h>
 #include "reloj.hpp"
 #include "espacios.hpp"
+#include "bateria.hpp"
 
 
 static void abrirBarra(GtkApplication* app, gpointer)
@@ -46,6 +47,7 @@ static void abrirBarra(GtkApplication* app, gpointer)
 
     gtk_center_box_set_start_widget(contenido, espacio);
     gtk_center_box_set_center_widget(contenido, reloj);
+    gtk_center_box_set_end_widget(contenido, crearIndicadorBateria());
     gtk_window_set_child(barra, GTK_WIDGET(contenido));
     gtk_window_present(barra);
 }
