@@ -22,38 +22,7 @@ static void abrirBarra(GtkApplication* app, gpointer)
 
     gtk_widget_add_css_class(GTK_WIDGET(barra), "barra");
     auto* estilo = gtk_css_provider_new();
-    gtk_css_provider_load_from_string(estilo, R"(
-        window.barra {
-            background-color: #161616;
-            color: #ededed;
-        }
-
-        .barra label {
-            font-family: Inter, sans-serif;
-            font-size: 13px;
-            font-weight: 600;
-            padding: 4px 12px;
-        }
-        
-        .barra .espacios label {
-            padding: 3px 10px;
-        }
-
-        .barra .espacios .actual {
-            color: #ffffff;
-            box-shadow: inset 0 -2px #dedede;
-        }
-        .barra .espacios button {
-            min-width: 0;
-            min-height: 0;
-            padding: 0;
-            border-radius: 0;
-        }
-
-        .barra .espacios button:hover {
-            background-color: #303030;
-        }
-    )");
+    gtk_css_provider_load_from_resource(estilo, "/nyanix/shell/estilos.css");
     gtk_style_context_add_provider_for_display(
         gtk_widget_get_display(GTK_WIDGET(barra)),
         GTK_STYLE_PROVIDER(estilo),

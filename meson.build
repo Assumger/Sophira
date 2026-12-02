@@ -1,9 +1,18 @@
-project('nyanixShell', 'cpp', default_options: ['cpp_std=c++20'])
+project('nyanixShell', 'c', 'cpp', default_options: ['cpp_std=c++20'])
+
+gnome = import('gnome')
+recursos = gnome.compile_resources(
+  'nyanix-recursos',
+  'recursos.xml',
+  source_dir: '.',
+  c_name: 'nyanix_shell',
+)
 
 executable(
   'nyanixShell',
   'src/main.cpp',
   'src/reloj.cpp',
+  recursos,
   'src/espacios.cpp',
   'src/bateria.cpp',
   'src/volumen.cpp',
