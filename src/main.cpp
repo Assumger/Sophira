@@ -34,6 +34,15 @@ static void abrirBarra(GtkApplication* app, gpointer)
             font-weight: 600;
             padding: 4px 12px;
         }
+        
+        .barra .espacios label {
+            padding: 3px 10px;
+        }
+
+        .barra .espacios .actual {
+            color: #ffffff;
+            box-shadow: inset 0 -2px #dedede;
+        }
     )");
     gtk_style_context_add_provider_for_display(
         gtk_widget_get_display(GTK_WIDGET(barra)),

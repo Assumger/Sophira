@@ -2,32 +2,48 @@
 
 #include <gio/gio.h>
 #include <json-glib/json-glib.h>
-#include <map>
+#include <algorithm>
+#include <vector>
 #include <string>
 
 namespace {
 
+struct Espacio {
+    gint64 id;
+    int indice;
+    std::string salida;
+    GtkWidget* widget = nullptr;
+};
+
 struct Escucha {
-    GtkLabel* etiqueta;
-    std::map<gint64, int> indices;
+    GtkBox* grupo;
+    std::vector<Espacio> espacios;
+    std::string salidaVisible;
     GCancellable* cancelar = g_cancellable_new();
     GSocketConnection* conexion = nullptr;
     GDataInputStream* entrada = nullptr;
 };
 
 // Todos los callbacks se ejecutan en el hilo de GTK.
-void alCerrarEtiqueta(gpointer datos, GObject*)
+void alCerrarGrupo(gpointer datos, GObject*)
 {
     auto* escucha = static_cast<Escucha*>(datos);
-    escucha->etiqueta = nullptr;
+    escucha->grupo = nullptr;
     g_cancellable_cancel(escucha->cancelar);
+}
+
+void vaciar(GtkBox* grupo)
+{
+    while (auto* hijo = gtk_widget_get_first_child(GTK_WIDGET(grupo)))
+        gtk_box_remove(grupo, hijo);
 }
 
 void terminar(Escucha* escucha, const GError* error)
 {
-    if (escucha->etiqueta) {
-        gtk_label_set_text(escucha->etiqueta, "—");
-        g_object_weak_unref(G_OBJECT(escucha->etiqueta), alCerrarEtiqueta, escucha);
+    if (escucha->grupo) {
+        vaciar(escucha->grupo);
+        gtk_box_append(escucha->grupo, gtk_label_new("—"));
+        g_object_weak_unref(G_OBJECT(escucha->grupo), alCerrarGrupo, escucha);
         if (error)
             g_warning("No pude seguir los espacios de Niri: %s", error->message);
     }
@@ -37,34 +53,70 @@ void terminar(Escucha* escucha, const GError* error)
     delete escucha;
 }
 
-void mostrarIndice(GtkLabel* etiqueta, int indice)
+GtkWidget* crearElemento(const Espacio& espacio)
 {
-    gtk_label_set_text(etiqueta, indice > 0 ? std::to_string(indice).c_str() : "—");
+    return gtk_label_new(std::to_string(espacio.indice).c_str());
+}
+
+void mostrarEnfocado(Escucha* escucha, gint64 id, bool reconstruir)
+{
+    auto& espacios = escucha->espacios;
+    auto actual = std::find_if(espacios.begin(), espacios.end(),
+                               [id](const Espacio& espacio) { return espacio.id == id; });
+    if (actual == espacios.end()) {
+        vaciar(escucha->grupo);
+        gtk_box_append(escucha->grupo, gtk_label_new("—"));
+        for (auto& espacio : espacios)
+            espacio.widget = nullptr;
+        escucha->salidaVisible.clear();
+        return;
+    }
+
+    if (reconstruir || !actual->widget || escucha->salidaVisible != actual->salida) {
+        vaciar(escucha->grupo);
+        escucha->salidaVisible = actual->salida;
+        for (auto& espacio : espacios) {
+            espacio.widget = nullptr;
+            if (espacio.salida == actual->salida) {
+                espacio.widget = crearElemento(espacio);
+                gtk_box_append(escucha->grupo, espacio.widget);
+            }
+        }
+    }
+
+    for (const auto& espacio : espacios) {
+        if (!espacio.widget)
+            continue;
+        if (espacio.id == id)
+            gtk_widget_add_css_class(espacio.widget, "actual");
+        else
+            gtk_widget_remove_css_class(espacio.widget, "actual");
+    }
 }
 
 void aplicarEvento(Escucha* escucha, JsonObject* evento)
 {
     if (json_object_has_member(evento, "WorkspacesChanged")) {
         auto* cambio = json_object_get_object_member(evento, "WorkspacesChanged");
-        auto* espacios = json_object_get_array_member(cambio, "workspaces");
-        escucha->indices.clear();
-        int enfocado = 0;
-        for (guint i = 0; i < json_array_get_length(espacios); ++i) {
-            auto* espacio = json_array_get_object_element(espacios, i);
+        auto* lista = json_object_get_array_member(cambio, "workspaces");
+        escucha->espacios.clear();
+        gint64 enfocado = -1;
+        for (guint i = 0; i < json_array_get_length(lista); ++i) {
+            auto* espacio = json_array_get_object_element(lista, i);
             const auto id = json_object_get_int_member(espacio, "id");
             const int indice = json_object_get_int_member(espacio, "idx");
-            escucha->indices[id] = indice;
+            const char* salida = json_object_get_string_member_with_default(espacio, "output", "");
+            escucha->espacios.push_back({id, indice, salida ? salida : ""});
             if (json_object_get_boolean_member(espacio, "is_focused"))
-                enfocado = indice;
+                enfocado = id;
         }
-        mostrarIndice(escucha->etiqueta, enfocado);
+        std::sort(escucha->espacios.begin(), escucha->espacios.end(),
+                  [](const Espacio& a, const Espacio& b) { return a.indice < b.indice; });
+        mostrarEnfocado(escucha, enfocado, true);
     } else if (json_object_has_member(evento, "WorkspaceActivated")) {
         auto* cambio = json_object_get_object_member(evento, "WorkspaceActivated");
-        if (json_object_get_boolean_member(cambio, "focused")) {
-            const auto id = json_object_get_int_member(cambio, "id");
-            const auto encontrado = escucha->indices.find(id);
-            mostrarIndice(escucha->etiqueta, encontrado == escucha->indices.end() ? 0 : encontrado->second);
-        }
+        if (json_object_get_boolean_member(cambio, "focused"))
+            mostrarEnfocado(escucha, json_object_get_int_member(cambio, "id"), false);
     }
 }
 
@@ -74,7 +126,7 @@ void recibirLinea(GObject* origen, GAsyncResult* resultado, gpointer datos)
     g_autoptr(GError) error = nullptr;
     g_autofree char* linea = g_data_input_stream_read_line_finish(
         G_DATA_INPUT_STREAM(origen), resultado, nullptr, &error);
-    if (!linea || !escucha->etiqueta) {
+    if (!linea || !escucha->grupo) {
         terminar(escucha, error);
         return;
     }
@@ -104,7 +156,7 @@ void alEnviarPeticion(GObject* origen, GAsyncResult* resultado, gpointer datos)
     auto* escucha = static_cast<Escucha*>(datos);
     g_autoptr(GError) error = nullptr;
     if (!g_output_stream_write_all_finish(G_OUTPUT_STREAM(origen), resultado, nullptr, &error)
-        || !escucha->etiqueta) {
+        || !escucha->grupo) {
         terminar(escucha, error);
         return;
     }
@@ -119,7 +171,7 @@ void alConectar(GObject* origen, GAsyncResult* resultado, gpointer datos)
     auto* escucha = static_cast<Escucha*>(datos);
     g_autoptr(GError) error = nullptr;
     escucha->conexion = g_socket_client_connect_finish(G_SOCKET_CLIENT(origen), resultado, &error);
-    if (!escucha->conexion || !escucha->etiqueta) {
+    if (!escucha->conexion || !escucha->grupo) {
         terminar(escucha, error);
         return;
     }
@@ -133,17 +185,19 @@ void alConectar(GObject* origen, GAsyncResult* resultado, gpointer datos)
 
 GtkWidget* crearIndicadorEspacio()
 {
-    auto* etiqueta = gtk_label_new("—");
+    auto* grupo = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    gtk_widget_add_css_class(grupo, "espacios");
+    gtk_box_append(GTK_BOX(grupo), gtk_label_new("—"));
     const char* ruta = g_getenv("NIRI_SOCKET");
     if (!ruta || !*ruta)
-        return etiqueta;
+        return grupo;
 
     auto* escucha = new Escucha{};
-    escucha->etiqueta = GTK_LABEL(etiqueta);
-    g_object_weak_ref(G_OBJECT(etiqueta), alCerrarEtiqueta, escucha);
+    escucha->grupo = GTK_BOX(grupo);
+    g_object_weak_ref(G_OBJECT(grupo), alCerrarGrupo, escucha);
     g_autoptr(GSocketClient) cliente = g_socket_client_new();
     g_autoptr(GSocketAddress) direccion = g_unix_socket_address_new(ruta);
     g_socket_client_connect_async(cliente, G_SOCKET_CONNECTABLE(direccion), escucha->cancelar,
                                   alConectar, escucha);
-    return etiqueta;
+    return grupo;
 }
