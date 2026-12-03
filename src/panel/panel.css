@@ -60,3 +60,26 @@ popover.panel-nyanix scale slider {
     border-radius: 100%;
     background: #f0f0f0;
 }
+
+popover.panel-nyanix button.radio {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0;
+    color: #aaa;
+    background: #252525;
+    border: 1px solid #464646;
+    border-radius: 12px;
+    box-shadow: none;
+}
+popover.panel-nyanix button.radio.encendido {
+    color: #fafafa;
+    background: #454545;
+    border-color: #737373;
+}
+popover.panel-nyanix button.radio:hover {
+    border-color: #a8a8a8;
+}
+popover.panel-nyanix button.radio:focus-visible {
+    outline: 2px solid #eee;
+    outline-offset: 2px;
+}

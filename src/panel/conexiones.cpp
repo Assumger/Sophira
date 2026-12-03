@@ -15,7 +15,7 @@ bool activado(GVariant* propiedades, const char* nombre)
     return propiedades && g_variant_lookup(propiedades, nombre, "b", &valor) && valor;
 }
 
-std::string leerWifi(GVariant* objetos)
+std::string leerWifi(GVariant* objetos, const std::string&)
 {
     constexpr auto nm = "org.freedesktop.NetworkManager";
     g_autoptr(GVariant) raiz = g_variant_lookup_value(objetos, "/org/freedesktop/NetworkManager",
@@ -59,7 +59,7 @@ std::string leerWifi(GVariant* objetos)
     return hayAdaptador ? "Sin conexión" : "Sin adaptador";
 }
 
-std::string leerBluetooth(GVariant* objetos)
+std::string leerBluetooth(GVariant* objetos, const std::string& ruta)
 {
     bool hayAdaptador = false;
     bool encendido = false;
@@ -70,14 +70,17 @@ std::string leerBluetooth(GVariant* objetos)
         g_autoptr(GVariant) tipos = g_variant_get_child_value(entrada, 1);
         g_autoptr(GVariant) adaptador = g_variant_lookup_value(tipos, "org.bluez.Adapter1",
                                                               G_VARIANT_TYPE(diccionario));
-        if (adaptador) {
+        g_autoptr(GVariant) id = g_variant_get_child_value(entrada, 0);
+        if (adaptador && ruta == g_variant_get_string(id, nullptr)) {
             hayAdaptador = true;
             encendido |= activado(adaptador, "Powered");
         }
         g_autoptr(GVariant) equipo = g_variant_lookup_value(tipos, "org.bluez.Device1",
                                                            G_VARIANT_TYPE(diccionario));
         const char* alias = nullptr;
-        if (activado(equipo, "Connected") && g_variant_lookup(equipo, "Alias", "&s", &alias))
+        const char* propietario = nullptr;
+        if (activado(equipo, "Connected") && g_variant_lookup(equipo, "Adapter", "&o", &propietario) &&
+            ruta == propietario && g_variant_lookup(equipo, "Alias", "&s", &alias))
             conectados.emplace_back(alias);
     }
     if (!hayAdaptador)
@@ -97,81 +100,244 @@ std::string leerBluetooth(GVariant* objetos)
 }
 
 struct Servicio {
+    const char* titulo;
     const char* nombre;
-    const char* ruta;
-    std::string (*leer)(GVariant*);
+    const char* raiz;
+    const char* interfaz;
+    const char* propiedad;
+    const char* icono;
+    std::string (*detalle)(GVariant*, const std::string&);
 };
 
-Servicio wifi{"org.freedesktop.NetworkManager", "/org/freedesktop", leerWifi};
-Servicio bluetooth{"org.bluez", "/", leerBluetooth};
+constexpr Servicio wifi{"Wi-Fi", "org.freedesktop.NetworkManager", "/org/freedesktop",
+    "org.freedesktop.NetworkManager", "WirelessEnabled", "network-wireless-symbolic", leerWifi};
+constexpr Servicio bluetooth{"Bluetooth", "org.bluez", "/",
+    "org.bluez.Adapter1", "Powered", "bluetooth-active-symbolic", leerBluetooth};
+
+struct Estado {
+    std::string ruta;
+    bool activo = false;
+    bool disponible = false;
+};
+
+Estado leerEstado(const Servicio& servicio, GVariant* objetos)
+{
+    Estado elegido;
+    bool hayWifi = false;
+    GVariantIter iter;
+    g_variant_iter_init(&iter, objetos);
+    while (g_autoptr(GVariant) entrada = g_variant_iter_next_value(&iter)) {
+        g_autoptr(GVariant) ruta = g_variant_get_child_value(entrada, 0);
+        g_autoptr(GVariant) tipos = g_variant_get_child_value(entrada, 1);
+        if (&servicio == &wifi) {
+            g_autoptr(GVariant) interfazWifi = g_variant_lookup_value(tipos,
+                "org.freedesktop.NetworkManager.Device.Wireless", G_VARIANT_TYPE(diccionario));
+            hayWifi |= interfazWifi != nullptr;
+        }
+        g_autoptr(GVariant) props = g_variant_lookup_value(tipos, servicio.interfaz, G_VARIANT_TYPE(diccionario));
+        gboolean activo = false;
+        if (!props || !g_variant_lookup(props, servicio.propiedad, "b", &activo))
+            continue;
+        const char* id = g_variant_get_string(ruta, nullptr);
+        if (!elegido.ruta.empty() && elegido.ruta <= id)
+            continue;
+        bool habilitado = &servicio != &wifi || activado(props, "WirelessHardwareEnabled");
+        elegido = {id, habilitado && activo, habilitado};
+    }
+    if (&servicio == &wifi && !hayWifi)
+        return {};
+    return elegido;
+}
+
+struct Radio {
+    const Servicio& servicio;
+    GtkWidget* boton;
+    GDBusConnection* bus = nullptr;
+    GCancellable* sesion = nullptr;
+    guint vigilancia = 0;
+    guint cambios = 0;
+    std::string propietario, detalle, error;
+    Estado estado;
+    bool leyendo = false, repetir = false, escribiendo = false;
+};
+
+void pintar(Radio* radio)
+{
+    auto* boton = radio->boton;
+    if (radio->estado.activo)
+        gtk_widget_add_css_class(boton, "encendido");
+    else
+        gtk_widget_remove_css_class(boton, "encendido");
+    gtk_widget_set_sensitive(boton, radio->estado.disponible && !radio->escribiendo);
+    gtk_accessible_update_state(GTK_ACCESSIBLE(boton), GTK_ACCESSIBLE_STATE_CHECKED,
+        radio->estado.activo ? GTK_ACCESSIBLE_TRISTATE_TRUE : GTK_ACCESSIBLE_TRISTATE_FALSE, -1);
+    std::string ayuda = radio->servicio.titulo;
+    ayuda += radio->estado.activo ? " encendido" : " apagado";
+    if (!radio->detalle.empty())
+        ayuda += " · " + radio->detalle;
+    if (!radio->error.empty())
+        ayuda += "\n" + radio->error;
+    gtk_widget_set_tooltip_text(boton, ayuda.c_str());
+}
+
+Radio* vigente(GTask* tarea)
+{
+    auto* boton = G_OBJECT(g_task_get_source_object(tarea));
+    auto* radio = static_cast<Radio*>(g_object_get_data(boton, "radio"));
+    return radio->sesion == g_task_get_cancellable(tarea) ? radio : nullptr;
+}
+
+void consultar(Radio* radio);
 
 void recibir(GObject* origen, GAsyncResult* resultado, gpointer datos)
 {
-    auto* etiqueta = GTK_LABEL(datos);
-    g_autoptr(GVariant) respuesta = g_dbus_connection_call_finish(G_DBUS_CONNECTION(origen), resultado, nullptr);
-    auto* servicio = static_cast<const Servicio*>(g_object_get_data(G_OBJECT(etiqueta), "servicio"));
-    std::string texto = "No disponible";
+    g_autoptr(GTask) tarea = G_TASK(datos);
+    g_autoptr(GError) error = nullptr;
+    g_autoptr(GVariant) respuesta = g_dbus_connection_call_finish(G_DBUS_CONNECTION(origen), resultado, &error);
+    auto* radio = vigente(tarea);
+    if (!radio)
+        return;
+    radio->leyendo = false;
     if (respuesta) {
         g_autoptr(GVariant) objetos = g_variant_get_child_value(respuesta, 0);
-        texto = servicio->leer(objetos);
+        radio->estado = leerEstado(radio->servicio, objetos);
+        radio->detalle = radio->servicio.detalle(objetos, radio->estado.ruta);
+    } else {
+        radio->estado = {};
+        radio->detalle = error->message;
     }
-    gtk_label_set_text(etiqueta, texto.c_str());
-    gtk_widget_set_tooltip_text(GTK_WIDGET(etiqueta), texto.c_str());
-    g_object_set_data(G_OBJECT(etiqueta), "consultando", nullptr);
-    g_object_unref(etiqueta);
+    pintar(radio);
+    if (radio->repetir)
+        consultar(radio);
 }
 
-void alTenerBus(GObject*, GAsyncResult* resultado, gpointer datos)
+void consultar(Radio* radio)
 {
-    auto* etiqueta = GTK_LABEL(datos);
-    g_autoptr(GDBusConnection) bus = g_bus_get_finish(resultado, nullptr);
-    if (!bus) {
-        gtk_label_set_text(etiqueta, "Bus del sistema no disponible");
-        g_object_set_data(G_OBJECT(etiqueta), "consultando", nullptr);
-        g_object_unref(etiqueta);
+    if (radio->leyendo || radio->escribiendo) {
+        radio->repetir = true;
         return;
     }
-    auto* servicio = static_cast<const Servicio*>(g_object_get_data(G_OBJECT(etiqueta), "servicio"));
-    g_dbus_connection_call(bus, servicio->nombre, servicio->ruta, "org.freedesktop.DBus.ObjectManager",
-        "GetManagedObjects", nullptr, G_VARIANT_TYPE("(a{oa{sa{sv}}})"), G_DBUS_CALL_FLAGS_NO_AUTO_START,
-        1800, nullptr, recibir, etiqueta);
+    radio->repetir = false;
+    radio->leyendo = true;
+    g_dbus_connection_call(radio->bus, radio->propietario.c_str(), radio->servicio.raiz,
+        "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", nullptr, G_VARIANT_TYPE("(a{oa{sa{sv}}})"),
+        G_DBUS_CALL_FLAGS_NO_AUTO_START, 3000, radio->sesion, recibir,
+        g_task_new(radio->boton, radio->sesion, nullptr, nullptr));
 }
 
-void consultar(GtkWidget* etiqueta, gpointer)
+void alCambiar(GDBusConnection*, const char*, const char*, const char* interfaz,
+               const char* senal, GVariant* argumentos, gpointer datos)
 {
-    if (g_object_get_data(G_OBJECT(etiqueta), "consultando"))
+    auto* radio = static_cast<Radio*>(datos);
+    if (g_str_equal(interfaz, "org.freedesktop.DBus.Properties") && g_str_equal(senal, "PropertiesChanged")) {
+        const char* tipo = nullptr;
+        g_variant_get_child(argumentos, 0, "&s", &tipo);
+        if (!g_str_equal(tipo, radio->servicio.interfaz) &&
+            !g_str_equal(tipo, "org.freedesktop.NetworkManager.Device.Wireless") &&
+            !g_str_equal(tipo, "org.bluez.Device1"))
+            return;
+    } else if (!g_str_equal(interfaz, "org.freedesktop.DBus.ObjectManager")) {
         return;
-    g_object_set_data(G_OBJECT(etiqueta), "consultando", GINT_TO_POINTER(1));
-    g_bus_get(G_BUS_TYPE_SYSTEM, nullptr, alTenerBus, g_object_ref(etiqueta));
+    }
+    consultar(radio);
 }
 
-void agregarEstado(GtkBox* caja, GtkWidget* actualizar, const char* titulo, Servicio& servicio)
+void soltar(Radio* radio)
 {
-    auto* encabezado = gtk_label_new(titulo);
-    gtk_label_set_xalign(GTK_LABEL(encabezado), 0);
-    gtk_box_append(caja, encabezado);
-    auto* valor = gtk_label_new("Consultando…");
-    gtk_label_set_xalign(GTK_LABEL(valor), 0);
-    gtk_label_set_max_width_chars(GTK_LABEL(valor), 28);
-    gtk_label_set_ellipsize(GTK_LABEL(valor), PANGO_ELLIPSIZE_END);
-    gtk_widget_add_css_class(valor, "dim-label");
-    gtk_box_append(caja, valor);
-    g_object_set_data(G_OBJECT(valor), "servicio", &servicio);
-    g_signal_connect(valor, "map", G_CALLBACK(consultar), nullptr);
-    g_signal_connect_object(actualizar, "clicked", G_CALLBACK(consultar), valor, G_CONNECT_SWAPPED);
+    if (radio->sesion)
+        g_cancellable_cancel(radio->sesion);
+    g_clear_object(&radio->sesion);
+    if (radio->cambios)
+        g_dbus_connection_signal_unsubscribe(radio->bus, radio->cambios);
+    radio->cambios = 0;
+    g_clear_object(&radio->bus);
+    radio->estado = {};
+    radio->leyendo = radio->repetir = radio->escribiendo = false;
+    radio->error.clear();
+}
+
+void aparece(GDBusConnection* bus, const char*, const char* propietario, gpointer datos)
+{
+    auto* radio = static_cast<Radio*>(datos);
+    soltar(radio);
+    radio->bus = G_DBUS_CONNECTION(g_object_ref(bus));
+    radio->propietario = propietario;
+    radio->sesion = g_cancellable_new();
+    radio->cambios = g_dbus_connection_signal_subscribe(bus, propietario, nullptr, nullptr,
+        nullptr, nullptr, G_DBUS_SIGNAL_FLAGS_NONE, alCambiar, radio, nullptr);
+    consultar(radio);
+}
+
+void desaparece(GDBusConnection*, const char*, gpointer datos)
+{
+    auto* radio = static_cast<Radio*>(datos);
+    soltar(radio);
+    radio->detalle = "Servicio no disponible";
+    pintar(radio);
+}
+
+void alEscribir(GObject* origen, GAsyncResult* resultado, gpointer datos)
+{
+    g_autoptr(GTask) tarea = G_TASK(datos);
+    g_autoptr(GError) error = nullptr;
+    g_autoptr(GVariant) respuesta = g_dbus_connection_call_finish(G_DBUS_CONNECTION(origen), resultado, &error);
+    auto* radio = vigente(tarea);
+    if (!radio)
+        return;
+    radio->escribiendo = false;
+    if (error) {
+        g_dbus_error_strip_remote_error(error);
+        radio->error = error->message;
+    }
+    consultar(radio);
+}
+
+void pulsar(GtkButton*, gpointer datos)
+{
+    auto* radio = static_cast<Radio*>(datos);
+    if (!radio->estado.disponible || radio->escribiendo || !radio->bus)
+        return;
+    radio->error.clear();
+    radio->escribiendo = true;
+    pintar(radio);
+    g_dbus_connection_call(radio->bus, radio->propietario.c_str(), radio->estado.ruta.c_str(),
+        "org.freedesktop.DBus.Properties", "Set", g_variant_new("(ssv)", radio->servicio.interfaz,
+        radio->servicio.propiedad, g_variant_new_boolean(!radio->estado.activo)), G_VARIANT_TYPE_UNIT,
+        G_DBUS_CALL_FLAGS_ALLOW_INTERACTIVE_AUTHORIZATION, 15000, radio->sesion, alEscribir,
+        g_task_new(radio->boton, radio->sesion, nullptr, nullptr));
+}
+
+GtkWidget* crearBoton(const Servicio& servicio)
+{
+    auto* boton = GTK_WIDGET(g_object_new(GTK_TYPE_BUTTON, "accessible-role", GTK_ACCESSIBLE_ROLE_SWITCH, nullptr));
+    gtk_button_set_icon_name(GTK_BUTTON(boton), servicio.icono);
+    gtk_accessible_update_property(GTK_ACCESSIBLE(boton), GTK_ACCESSIBLE_PROPERTY_LABEL, servicio.titulo, -1);
+    gtk_widget_add_css_class(boton, "radio");
+    auto* radio = new Radio{servicio, boton};
+    g_object_set_data_full(G_OBJECT(boton), "radio", radio, [](gpointer p) { delete static_cast<Radio*>(p); });
+    gtk_widget_set_sensitive(boton, false);
+    g_signal_connect(boton, "clicked", G_CALLBACK(pulsar), radio);
+    g_signal_connect(boton, "map", G_CALLBACK(+[](GtkWidget*, Radio* r) {
+        r->vigilancia = g_bus_watch_name(G_BUS_TYPE_SYSTEM, r->servicio.nombre, G_BUS_NAME_WATCHER_FLAGS_NONE,
+            aparece, desaparece, r, nullptr);
+    }), radio);
+    g_signal_connect(boton, "unmap", G_CALLBACK(+[](GtkWidget*, Radio* r) {
+        g_bus_unwatch_name(r->vigilancia);
+        soltar(r);
+        r->detalle = "Consultando…";
+        pintar(r);
+    }), radio);
+    return boton;
 }
 
 } // namespace
 
 GtkWidget* crearPaginaConexiones()
 {
-    auto* caja = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 8));
-    gtk_widget_set_valign(GTK_WIDGET(caja), GTK_ALIGN_CENTER);
-    auto* actualizar = gtk_button_new_with_label("Actualizar");
-    agregarEstado(caja, actualizar, "Wi-Fi", wifi);
-    gtk_box_append(caja, gtk_separator_new(GTK_ORIENTATION_HORIZONTAL));
-    agregarEstado(caja, actualizar, "Bluetooth", bluetooth);
-    gtk_widget_set_halign(actualizar, GTK_ALIGN_START);
-    gtk_box_append(caja, actualizar);
-    return GTK_WIDGET(caja);
+    auto* caja = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+    gtk_widget_set_halign(caja, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(caja, GTK_ALIGN_CENTER);
+    gtk_box_append(GTK_BOX(caja), crearBoton(wifi));
+    gtk_box_append(GTK_BOX(caja), crearBoton(bluetooth));
+    return caja;
 }
