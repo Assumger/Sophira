@@ -110,9 +110,9 @@ struct Servicio {
 };
 
 constexpr Servicio wifi{"Wi-Fi", "org.freedesktop.NetworkManager", "/org/freedesktop",
-    "org.freedesktop.NetworkManager", "WirelessEnabled", "network-wireless-symbolic", leerWifi};
+    "org.freedesktop.NetworkManager", "WirelessEnabled", "wifi", leerWifi};
 constexpr Servicio bluetooth{"Bluetooth", "org.bluez", "/",
-    "org.bluez.Adapter1", "Powered", "bluetooth-active-symbolic", leerBluetooth};
+    "org.bluez.Adapter1", "Powered", "bluetooth", leerBluetooth};
 
 struct Estado {
     std::string ruta;
@@ -164,6 +164,14 @@ struct Radio {
 void pintar(Radio* radio)
 {
     auto* boton = radio->boton;
+    const std::string recurso = std::string("/nyanix/shell/panel/") + radio->servicio.icono
+                                + (radio->estado.activo ? "-activo.svg" : "-apagado.svg");
+    auto* imagen = GTK_IMAGE(gtk_button_get_child(GTK_BUTTON(boton)));
+    const int dibujo = radio->estado.activo ? 2 : 1;
+    if (GPOINTER_TO_INT(g_object_get_data(G_OBJECT(imagen), "dibujo")) != dibujo) {
+        gtk_image_set_from_resource(imagen, recurso.c_str());
+        g_object_set_data(G_OBJECT(imagen), "dibujo", GINT_TO_POINTER(dibujo));
+    }
     if (radio->estado.activo)
         gtk_widget_add_css_class(boton, "encendido");
     else
@@ -310,12 +318,15 @@ void pulsar(GtkButton*, gpointer datos)
 GtkWidget* crearBoton(const Servicio& servicio)
 {
     auto* boton = GTK_WIDGET(g_object_new(GTK_TYPE_BUTTON, "accessible-role", GTK_ACCESSIBLE_ROLE_SWITCH, nullptr));
-    gtk_button_set_icon_name(GTK_BUTTON(boton), servicio.icono);
+    auto* imagen = gtk_image_new();
+    gtk_image_set_pixel_size(GTK_IMAGE(imagen), 26);
+    gtk_button_set_child(GTK_BUTTON(boton), imagen);
     gtk_accessible_update_property(GTK_ACCESSIBLE(boton), GTK_ACCESSIBLE_PROPERTY_LABEL, servicio.titulo, -1);
     gtk_widget_add_css_class(boton, "radio");
     auto* radio = new Radio{servicio, boton};
     g_object_set_data_full(G_OBJECT(boton), "radio", radio, [](gpointer p) { delete static_cast<Radio*>(p); });
-    gtk_widget_set_sensitive(boton, false);
+    radio->detalle = "Consultando…";
+    pintar(radio);
     g_signal_connect(boton, "clicked", G_CALLBACK(pulsar), radio);
     g_signal_connect(boton, "map", G_CALLBACK(+[](GtkWidget*, Radio* r) {
         r->vigilancia = g_bus_watch_name(G_BUS_TYPE_SYSTEM, r->servicio.nombre, G_BUS_NAME_WATCHER_FLAGS_NONE,
