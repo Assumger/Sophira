@@ -1,6 +1,7 @@
 #include <gtk/gtk.h>
 #include <gtk4-layer-shell.h>
 #include "reloj.hpp"
+#include "panel/panel.hpp"
 #include "espacios.hpp"
 #include "bateria.hpp"
 #include "volumen.hpp"
@@ -32,7 +33,7 @@ static void abrirBarra(GtkApplication* app, gpointer)
 
     auto* contenido = GTK_CENTER_BOX(gtk_center_box_new());
     auto* espacio = crearIndicadorEspacio();
-    auto* reloj = crearReloj();
+    auto* reloj = crearMenuReloj(crearReloj());
 
     gtk_center_box_set_start_widget(contenido, espacio);
     gtk_center_box_set_center_widget(contenido, reloj);

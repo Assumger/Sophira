@@ -1,0 +1,45 @@
+menubutton.reloj-panel > button {
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+menubutton.reloj-panel > button:hover,
+menubutton.reloj-panel > button:checked {
+    background: #292929;
+}
+popover.panel-nyanix > contents {
+    background: #191919;
+    color: #ededed;
+    border: 1px solid #414141;
+    border-radius: 14px;
+    padding: 12px;
+}
+popover.panel-nyanix label {
+    font-family: Inter, sans-serif;
+    font-size: 13px;
+    padding: 0;
+}
+popover.panel-nyanix stacksidebar,
+popover.panel-nyanix stacksidebar list {
+    background: transparent;
+}
+popover.panel-nyanix stacksidebar row {
+    min-height: 30px;
+    padding: 2px 8px;
+    border-radius: 7px;
+    color: #bfbfbf;
+}
+popover.panel-nyanix stacksidebar row:selected {
+    background: #383838;
+    color: white;
+}
+popover.panel-nyanix calendar {
+    padding: 4px;
+    border: 0;
+    background: transparent;
+    color: #ededed;
+}

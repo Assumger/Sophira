@@ -8,8 +8,10 @@ recursos = gnome.compile_resources(
   c_name: 'nyanix_shell',
 )
 
+subdir('src/panel')
+
 executable(
-  'nyanixShell',
+  'nyanixShell', fuentes_panel,
   'src/main.cpp',
   'src/reloj.cpp',
   recursos,
