@@ -30,7 +30,7 @@ pkgs.stdenv.mkDerivation {
   ];
 
   preFixup = ''
-    gappsWrapperArgs+=(--prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.wireplumber pkgs.brightnessctl ]})
+    gappsWrapperArgs+=(--prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.wireplumber pkgs.brightnessctl pkgs.libnotify ]})
   '';
 
   meta.mainProgram = "nyanixShell";

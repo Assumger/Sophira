@@ -5,9 +5,12 @@
 
 namespace {
 
+enum class AvisoDescarga { Ninguno, Bajo, Critico };
 struct EstadoIcono {
     double porcentaje = 0;
     bool cargando = false;
+    AvisoDescarga descarga = AvisoDescarga::Ninguno;
+    bool avisoCompleta = false;
 };
 
 void dibujarBateria(GtkDrawingArea* area, cairo_t* cr, int ancho, int alto, gpointer datos)
@@ -54,6 +57,40 @@ const char* describirEstado(guint estado)
     }
 }
 
+void notificar(const char* urgencia, const char* titulo, const char* mensaje)
+{
+    g_autoptr(GError) error = nullptr;
+    g_autoptr(GSubprocess) proceso = g_subprocess_new(
+        G_SUBPROCESS_FLAGS_NONE, &error,
+        "notify-send", "-a", "Nyanix Shell", "-u", urgencia, titulo, mensaje, nullptr
+    );
+
+    if (!proceso)
+        g_warning("No se pudo enviar el aviso de batería: %s", error->message);
+}
+
+void revisarAvisos(EstadoIcono& bateria, guint estado)
+{
+    if (estado == 2) { // Descargando
+        if (bateria.porcentaje < 100)
+            bateria.avisoCompleta = false;
+
+        if (bateria.porcentaje <= 10 && bateria.descarga != AvisoDescarga::Critico) {
+            notificar("critical", "Batería crítica", "Conecta el cargador pero en fa.");
+            bateria.descarga = AvisoDescarga::Critico;
+        } else if (bateria.porcentaje <= 20 && bateria.descarga == AvisoDescarga::Ninguno) {
+            notificar("normal", "Batería baja", "Queda un 20% o menos de batería.");
+            bateria.descarga = AvisoDescarga::Bajo;
+        }
+    } else if (estado == 1 || estado == 4 || estado == 5) { // Cargando, llena o carga pendiente
+        bateria.descarga = AvisoDescarga::Ninguno;
+        if (bateria.porcentaje >= 100 && !bateria.avisoCompleta) {
+            notificar("normal", "Batería cargada", "La batería ha alcanzado el 100% yupi");
+            bateria.avisoCompleta = true;
+        }
+    }
+}
+
 void actualizarBateria(GDBusProxy* dispositivo, GtkWidget* grupo)
 {
     g_autoptr(GVariant) presente = g_dbus_proxy_get_cached_property(dispositivo, "IsPresent");
@@ -73,6 +110,7 @@ void actualizarBateria(GDBusProxy* dispositivo, GtkWidget* grupo)
     const guint carga = estado ? g_variant_get_uint32(estado) : 0;
     dibujo->porcentaje = g_variant_get_double(porcentaje);
     dibujo->cargando = carga == 1;
+    revisarAvisos(*dibujo, carga);
     gtk_widget_queue_draw(icono);
 
     g_autofree char* texto = g_strdup_printf("%.0f%%", dibujo->porcentaje);
