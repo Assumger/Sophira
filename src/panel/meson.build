@@ -5,4 +5,4 @@ recursos_panel = import('gnome').compile_resources(
   c_name: 'nyanix_panel',
 )
 
-fuentes_panel = files('panel.cpp') + recursos_panel
+fuentes_panel = files('panel.cpp', 'conexiones.cpp') + recursos_panel
