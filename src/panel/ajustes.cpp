@@ -28,6 +28,30 @@ std::optional<Nivel> leerVolumen(const char* texto)
     return Nivel{static_cast<int>(std::lround(100 * valor)), std::strstr(fin, "[MUTED]") != nullptr};
 }
 
+GSubprocess* brillo(GSubprocessLauncher* lanzador, const char* porcentaje, GError** error)
+{
+    if (porcentaje)
+        return g_subprocess_launcher_spawn(lanzador, error, "brightnessctl", "-c", "backlight",
+                                           "set", porcentaje, nullptr);
+    return g_subprocess_launcher_spawn(lanzador, error, "brightnessctl", "-m", "-c", "backlight",
+                                       "info", nullptr);
+}
+
+std::optional<Nivel> leerBrillo(const char* texto)
+{
+    if (!texto)
+        return {};
+    g_auto(GStrv) campos = g_strsplit(texto, ",", 5);
+    if (g_strv_length(campos) != 5 || !g_str_equal(campos[1], "backlight"))
+        return {};
+    char* fin = nullptr;
+    auto nivel = g_ascii_strtoll(campos[3], &fin, 10);
+    if (fin == campos[3] || !g_str_equal(fin, "%") || nivel < 0 || nivel > 100)
+        return {};
+    return Nivel{static_cast<int>(nivel)};
+}
+
+constexpr Ajuste pantalla{"Brillo", 1, brillo, leerBrillo};
 constexpr Ajuste audio{"Volumen", 0, volumen, leerVolumen};
 
 } // namespace
@@ -37,5 +61,6 @@ GtkWidget* crearPaginaAjustes()
     auto* caja = gtk_box_new(GTK_ORIENTATION_VERTICAL, 18);
     gtk_widget_set_valign(caja, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(caja), crearDeslizante(audio));
+    gtk_box_append(GTK_BOX(caja), crearDeslizante(pantalla));
     return caja;
 }
