@@ -14,13 +14,13 @@ menubutton.reloj-panel > button:checked {
 popover.panel-nyanix > contents {
     background: #191919;
     color: #ededed;
-    border: 1px solid #414141;
-    border-radius: 14px;
-    padding: 12px;
+    border: 3px solid #414141;
+    border-radius: 1px;
+    padding: 10px;
 }
 popover.panel-nyanix label {
     font-family: Inter, sans-serif;
-    font-size: 13px;
+    font-size: 15px;
     padding: 0;
 }
 popover.panel-nyanix stacksidebar,
@@ -42,6 +42,29 @@ popover.panel-nyanix calendar {
     border: 0;
     background: transparent;
     color: #ededed;
+}
+popover.panel-nyanix calendar .day-name {
+    color: #ababab;
+    font-size: 11px;
+}
+
+popover.panel-nyanix calendar .day-number {
+    min-width: 28px;
+    min-height: 28px;
+    border-radius: 6px;
+}
+
+popover.panel-nyanix calendar .other-month {
+    color: #858585;
+}
+
+popover.panel-nyanix calendar .day-number:selected {
+    background-color: #383838;
+    color: #ffffff;
+}
+
+popover.panel-nyanix calendar .today {
+    box-shadow: inset 0 -2px #dedede;
 }
 popover.panel-nyanix scale trough {
     min-height: 5px;
