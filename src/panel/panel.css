@@ -43,3 +43,20 @@ popover.panel-nyanix calendar {
     background: transparent;
     color: #ededed;
 }
+popover.panel-nyanix scale trough {
+    min-height: 5px;
+    min-width: 155px;
+    border-radius: 5px;
+    background: #424242;
+}
+popover.panel-nyanix scale highlight {
+    border-radius: 5px;
+    background: #d6d6d6;
+}
+popover.panel-nyanix scale slider {
+    min-width: 14px;
+    min-height: 14px;
+    border: 1px solid #909090;
+    border-radius: 100%;
+    background: #f0f0f0;
+}

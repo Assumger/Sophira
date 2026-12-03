@@ -1,5 +1,6 @@
 #include "panel.hpp"
 #include "conexiones.hpp"
+#include "ajustes.hpp"
 
 namespace {
 
@@ -42,6 +43,7 @@ GtkWidget* crearMenuReloj(GtkWidget* reloj)
     auto* paginas = GTK_STACK(gtk_stack_new());
     gtk_stack_add_titled(paginas, gtk_calendar_new(), "calendario", "Calendario");
     gtk_stack_add_titled(paginas, crearPaginaConexiones(), "conexiones", "Conexiones");
+    gtk_stack_add_titled(paginas, crearPaginaAjustes(), "ajustes", "Audio y pantalla");
     gtk_widget_set_hexpand(GTK_WIDGET(paginas), true);
 
     auto* lateral = gtk_stack_sidebar_new();

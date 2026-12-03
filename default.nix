@@ -29,5 +29,9 @@ pkgs.stdenv.mkDerivation {
     gtk4-layer-shell
   ];
 
+  preFixup = ''
+    gappsWrapperArgs+=(--prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.wireplumber ]})
+  '';
+
   meta.mainProgram = "nyanixShell";
 }
