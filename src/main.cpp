@@ -1,6 +1,7 @@
 #include <gtk/gtk.h>
 #include <gtk4-layer-shell.h>
 #include "aviso.hpp"
+#include "servicio-avisos.hpp"
 #include "reloj.hpp"
 #include "panel/panel.hpp"
 #include "espacios.hpp"
@@ -39,6 +40,12 @@ static void abrirBarra(GtkApplication* app)
     gtk_window_present(barra);
 }
 
+struct Opciones {
+    gboolean prueba = FALSE;
+    gboolean escuchar = FALSE;
+    bool fallo = false;
+};
+
 static void activar(GtkApplication* app, gpointer datos)
 {
     auto* estilo = gtk_css_provider_new();
@@ -49,7 +56,18 @@ static void activar(GtkApplication* app, gpointer datos)
     );
     g_object_unref(estilo);
 
-    if (*static_cast<gboolean*>(datos))
+    auto& opciones = *static_cast<Opciones*>(datos);
+    if (opciones.escuchar) {
+        g_autoptr(GError) error = nullptr;
+        if (!iniciarServicioAvisos(app, &error)) {
+            g_printerr("%s\n", error->message);
+            opciones.fallo = true;
+        } else {
+            g_print("Nyanix ya recibe avisos en este bus.\n");
+        }
+        return;
+    }
+    if (opciones.prueba)
         mostrarAviso(app, "Batería baja", "Queda un 20 % de batería.");
     else
         abrirBarra(app);
@@ -63,16 +81,18 @@ int main(int argc, char* argv[])
     }
 
     auto* app = gtk_application_new(nullptr, G_APPLICATION_NON_UNIQUE);
-    gboolean pruebaAviso = FALSE;
+    Opciones modo;
     const GOptionEntry opciones[] = {
-        {"prueba-aviso", 0, 0, G_OPTION_ARG_NONE, &pruebaAviso,
+        {"prueba-aviso", 0, 0, G_OPTION_ARG_NONE, &modo.prueba,
          "Muestra una tarjeta de notificación de prueba", nullptr},
+        {"escuchar-avisos", 0, 0, G_OPTION_ARG_NONE, &modo.escuchar,
+         "Recibe notificaciones por D-Bus sin abrir la barra", nullptr},
         {}
     };
     g_application_add_main_option_entries(G_APPLICATION(app), opciones);
-    g_signal_connect(app, "activate", G_CALLBACK(activar), &pruebaAviso);
+    g_signal_connect(app, "activate", G_CALLBACK(activar), &modo);
 
     int resultado = g_application_run(G_APPLICATION(app), argc, argv);
     g_object_unref(app);
-    return resultado;
+    return modo.fallo ? 1 : resultado;
 }

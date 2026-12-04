@@ -1,0 +1,148 @@
+#include "servicio-avisos.hpp"
+#include "aviso.hpp"
+#include "protocolo-avisos.h"
+#include <map>
+
+namespace {
+
+struct Servicio;
+struct Aviso {
+    Servicio* servicio;
+    guint id;
+    GtkWidget* tarjeta = nullptr;
+    guint temporizador = 0;
+};
+
+struct Servicio {
+    NyanixNotifications* interfaz;
+    GtkWindow* ventana;
+    std::map<guint, Aviso> activos;
+    guint siguiente = 0;
+
+    ~Servicio() {
+        for (auto& [id, aviso] : activos)
+            g_clear_handle_id(&aviso.temporizador, g_source_remove);
+        g_dbus_interface_skeleton_unexport(G_DBUS_INTERFACE_SKELETON(interfaz));
+        g_object_unref(interfaz);
+    }
+};
+
+void cerrar(Aviso& aviso, guint motivo)
+{
+    auto& servicio = *aviso.servicio;
+    const guint id = aviso.id;
+    g_clear_handle_id(&aviso.temporizador, g_source_remove);
+    gtk_box_remove(GTK_BOX(gtk_window_get_child(servicio.ventana)), aviso.tarjeta);
+    servicio.activos.erase(id);
+    if (servicio.activos.empty())
+        gtk_widget_set_visible(GTK_WIDGET(servicio.ventana), false);
+    nyanix_notifications_emit_notification_closed(servicio.interfaz, id, motivo);
+}
+
+gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
+                 const char* app, guint reemplazo, const char*, const char* titulo,
+                 const char* cuerpo, const char* const*, GVariant* pistas,
+                 gint duracion, Servicio* servicio)
+{
+    guint id = reemplazo;
+    if (!id) {
+        do { id = ++servicio->siguiente; }
+        while (!id || servicio->activos.contains(id));
+    }
+    auto [it, nuevo] = servicio->activos.try_emplace(id, Aviso{servicio, id});
+    auto& aviso = it->second;
+    const char* encabezado = *titulo ? titulo : app;
+    if (nuevo) {
+        aviso.tarjeta = crearTarjetaAviso(encabezado, cuerpo);
+        auto* tarjetas = GTK_BOX(gtk_window_get_child(servicio->ventana));
+        gtk_box_append(tarjetas, aviso.tarjeta);
+    } else {
+        actualizarTarjetaAviso(aviso.tarjeta, encabezado, cuerpo);
+    }
+
+    g_clear_handle_id(&aviso.temporizador, g_source_remove);
+    if (duracion < 0) {
+        guchar urgencia = 1;
+        g_variant_lookup(pistas, "urgency", "y", &urgencia);
+        duracion = urgencia == 2 ? 0 : 5000;
+    }
+    if (duracion > 0) {
+        aviso.temporizador = g_timeout_add_once(duracion, [](gpointer datos) {
+            auto& actual = *static_cast<Aviso*>(datos);
+            actual.temporizador = 0;
+            cerrar(actual, 1); // Expiró.
+        }, &aviso);
+    }
+    gtk_window_present(servicio->ventana);
+    nyanix_notifications_complete_notify(interfaz, llamada, aviso.id);
+    return TRUE;
+}
+
+gboolean cerrarPorId(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
+                     guint id, Servicio* servicio)
+{
+    auto encontrado = servicio->activos.find(id);
+    if (encontrado == servicio->activos.end()) {
+        g_dbus_method_invocation_return_error_literal(llamada, G_DBUS_ERROR,
+            G_DBUS_ERROR_INVALID_ARGS, "El aviso ya no está activo");
+        return TRUE;
+    }
+    cerrar(encontrado->second, 3); // Lo retiró la aplicación.
+    nyanix_notifications_complete_close_notification(interfaz, llamada);
+    return TRUE;
+}
+
+gboolean capacidades(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada, gpointer)
+{
+    const char* lista[] = {"body", nullptr};
+    nyanix_notifications_complete_get_capabilities(interfaz, llamada, lista);
+    return TRUE;
+}
+
+gboolean informacion(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada, gpointer)
+{
+    nyanix_notifications_complete_get_server_information(interfaz, llamada,
+        "Nyanix Shell", "Nyanix", "0.1", "1.2");
+    return TRUE;
+}
+
+} // namespace
+
+bool iniciarServicioAvisos(GtkApplication* app, GError** error)
+{
+    g_autoptr(GDBusConnection) bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, error);
+    if (!bus)
+        return false;
+
+    g_autoptr(GDBusInterfaceSkeleton) interfaz =
+        G_DBUS_INTERFACE_SKELETON(nyanix_notifications_skeleton_new());
+    if (!g_dbus_interface_skeleton_export(interfaz, bus,
+            "/org/freedesktop/Notifications", error))
+        return false;
+
+    // DO_NOT_QUEUE evita sustituir a Mako o esperar a que se cierre.
+    g_autoptr(GVariant) respuesta = g_dbus_connection_call_sync(bus, "org.freedesktop.DBus",
+        "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName",
+        g_variant_new("(su)", "org.freedesktop.Notifications", 4u),
+        G_VARIANT_TYPE("(u)"), G_DBUS_CALL_FLAGS_NONE, -1, nullptr, error);
+    guint resultado = 0;
+    if (respuesta)
+        g_variant_get(respuesta, "(u)", &resultado);
+    if (resultado != 1) {
+        if (respuesta)
+            g_set_error_literal(error, G_IO_ERROR, G_IO_ERROR_BUSY,
+                                "Otro servicio ya recibe las notificaciones en este bus");
+        g_dbus_interface_skeleton_unexport(G_DBUS_INTERFACE_SKELETON(interfaz));
+        return false;
+    }
+
+    auto* ventana = crearVentanaAvisos(app);
+    auto* servicio = new Servicio{NYANIX_NOTIFICATIONS(g_steal_pointer(&interfaz)), ventana, {}};
+    g_object_set_data_full(G_OBJECT(ventana), "servicio-avisos", servicio,
+        [](gpointer datos) { delete static_cast<Servicio*>(datos); });
+    g_signal_connect(servicio->interfaz, "handle-notify", G_CALLBACK(recibir), servicio);
+    g_signal_connect(servicio->interfaz, "handle-close-notification", G_CALLBACK(cerrarPorId), servicio);
+    g_signal_connect(servicio->interfaz, "handle-get-capabilities", G_CALLBACK(capacidades), servicio);
+    g_signal_connect(servicio->interfaz, "handle-get-server-information", G_CALLBACK(informacion), servicio);
+    return true;
+}

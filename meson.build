@@ -8,12 +8,20 @@ recursos = gnome.compile_resources(
   c_name: 'nyanix_shell',
 )
 
+protocolo_avisos = gnome.gdbus_codegen(
+  'protocolo-avisos', 'src/notificaciones.xml',
+  interface_prefix: 'org.freedesktop.',
+  namespace: 'Nyanix',
+)
+
 subdir('src/panel')
 
 executable(
   'nyanixShell', fuentes_panel,
   'src/main.cpp',
   'src/aviso.cpp',
+  'src/servicio-avisos.cpp',
+  protocolo_avisos,
   'src/reloj.cpp',
   recursos,
   'src/espacios.cpp',
