@@ -55,22 +55,23 @@ static void activar(GtkApplication* app, gpointer datos)
         GTK_STYLE_PROVIDER_PRIORITY_APPLICATION
     );
     g_object_unref(estilo);
-
     auto& opciones = *static_cast<Opciones*>(datos);
-    if (opciones.escuchar) {
-        g_autoptr(GError) error = nullptr;
-        if (!iniciarServicioAvisos(app, &error)) {
-            g_printerr("%s\n", error->message);
-            opciones.fallo = true;
-        } else {
-            g_print("Nyanix ya recibe avisos en este bus.\n");
-        }
+    if (opciones.prueba && !opciones.escuchar) {
+        mostrarAviso(app, "Batería baja", "Queda un 20 % de batería.");
         return;
     }
-    if (opciones.prueba)
-        mostrarAviso(app, "Batería baja", "Queda un 20 % de batería.");
-    else
+
+    g_autoptr(GError) error = nullptr;
+    if (!iniciarServicioAvisos(app, &error)) {
+        g_printerr("%s\n", error->message);
+        opciones.fallo = opciones.escuchar;
+    } else if (opciones.escuchar) {
+        g_print("Nyanix ya recibe avisos en este bus.\n");
+    }
+
+    if (!opciones.escuchar)
         abrirBarra(app);
+
 }
 
 int main(int argc, char* argv[])
