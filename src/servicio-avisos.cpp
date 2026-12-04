@@ -54,6 +54,14 @@ gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
     const char* encabezado = *titulo ? titulo : app;
     if (nuevo) {
         aviso.tarjeta = crearTarjetaAviso(encabezado, cuerpo);
+        auto* clic = gtk_gesture_click_new();
+        gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(clic), GDK_BUTTON_PRIMARY);
+        g_signal_connect(clic, "released", G_CALLBACK(+[](
+            GtkGestureClick*, int, double, double, gpointer datos) {
+            cerrar(*static_cast<Aviso*>(datos), 2); // Lo cerré
+        }), &aviso);
+        gtk_widget_add_controller(aviso.tarjeta, GTK_EVENT_CONTROLLER(clic));
+        gtk_widget_set_cursor_from_name(aviso.tarjeta, "pointer");
         auto* tarjetas = GTK_BOX(gtk_window_get_child(servicio->ventana));
         gtk_box_append(tarjetas, aviso.tarjeta);
     } else {
