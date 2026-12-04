@@ -4,8 +4,19 @@
 
 namespace {
 
-void volverAlCalendario(GtkWidget*, gpointer datos)
+void volverAlCalendario(GtkWidget* panel, gpointer datos)
 {
+    // Al abrir el reloj pruebo mi hoja de estilos si la tengo enlazada.
+    auto* pantalla = gtk_widget_get_display(panel);
+    auto* estilo = GTK_CSS_PROVIDER(g_object_get_data(G_OBJECT(pantalla), "nyanix-estilo-panel"));
+    g_autofree char* ruta = g_build_filename(g_get_user_config_dir(), "nyanix", "panel.css", nullptr);
+    if (g_file_test(ruta, G_FILE_TEST_IS_REGULAR))
+        gtk_css_provider_load_from_path(estilo, ruta);
+    else
+        gtk_css_provider_load_from_resource(estilo, "/nyanix/shell/panel/panel.css");
+
+    auto* paginas = GTK_STACK(datos);  
+
     auto* paginas = GTK_STACK(datos);
     auto* calendario = gtk_stack_get_child_by_name(paginas, "calendario");
     g_autoptr(GDateTime) hoy = g_date_time_new_now_local();
