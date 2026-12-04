@@ -69,11 +69,17 @@ gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
     }
 
     g_clear_handle_id(&aviso.temporizador, g_source_remove);
-    if (duracion < 0) {
-        guchar urgencia = 1;
-        g_variant_lookup(pistas, "urgency", "y", &urgencia);
-        duracion = urgencia == 2 ? 0 : 5000;
-    }
+    guchar urgencia = 1;
+    g_variant_lookup(pistas, "urgency", "y", &urgencia);
+    const bool critico = urgencia == 2;
+    if (critico)
+        gtk_widget_add_css_class(aviso.tarjeta, "critica");
+    else
+        gtk_widget_remove_css_class(aviso.tarjeta, "critica");
+
+    g_clear_handle_id(&aviso.temporizador, g_source_remove);
+    if (duracion < 0)
+        duracion = critico ? 0 : 5000;
     if (duracion > 0) {
         aviso.temporizador = g_timeout_add_once(duracion, [](gpointer datos) {
             auto& actual = *static_cast<Aviso*>(datos);
