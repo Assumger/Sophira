@@ -20,7 +20,7 @@ executable(
   'nyanixShell', fuentes_panel,
   'src/main.cpp',
   'src/aviso.cpp',
-  'src/servicio-avisos.cpp',
+  'src/servicioAvisos.cpp',
   protocolo_avisos,
   'src/reloj.cpp',
   recursos,

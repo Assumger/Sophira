@@ -1,7 +1,7 @@
 #include <gtk/gtk.h>
 #include <gtk4-layer-shell.h>
 #include "aviso.hpp"
-#include "servicio-avisos.hpp"
+#include "servicioAvisos.hpp"
 #include "reloj.hpp"
 #include "panel/panel.hpp"
 #include "espacios.hpp"
