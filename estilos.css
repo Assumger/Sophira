@@ -56,6 +56,6 @@ window.aviso {
     to { transform: translateY(0); }
 }
 .aviso .tarjeta.critica {
-    border-color: #999999;
-    box-shadow: inset 3px 0 #ededed;
+    border-color: #606060;
+    background-color: #303030;
 }

@@ -15,8 +15,11 @@ GtkWindow* crearVentanaAvisos(GtkApplication* app)
     }
     gtk_window_set_title(ventana, "Notificaciones de Nyanix");
     gtk_widget_add_css_class(GTK_WIDGET(ventana), "aviso");
-
-    gtk_window_set_child(ventana, gtk_box_new(GTK_ORIENTATION_VERTICAL, 6));
+    
+    gtk_window_set_default_size(ventana, 1, 1);
+    auto* pila = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    gtk_widget_set_valign(pila, GTK_ALIGN_END);
+    gtk_window_set_child(ventana, pila);
     return ventana;
 }
 
