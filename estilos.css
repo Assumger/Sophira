@@ -28,3 +28,30 @@ window.barra {
         .barra .espacios button:hover {
             background-color: #303030;
         }
+
+window.aviso {
+    background: transparent;
+    box-shadow: none;
+}
+
+.aviso .tarjeta {
+    min-width: 240px;
+    padding: 14px 20px;
+    border: 1px solid #484848;
+    border-radius: 18px;
+    background: #242424;
+    color: #d2d2d2;
+    font: 14px Inter, sans-serif;
+    animation: entrada-aviso 160ms ease-out;
+}
+
+.aviso .titulo {
+    color: #fafafa;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+@keyframes entrada-aviso {
+    from { transform: translateY(6px); }
+    to { transform: translateY(0); }
+}

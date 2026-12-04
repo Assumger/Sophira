@@ -1,5 +1,6 @@
 #include <gtk/gtk.h>
 #include <gtk4-layer-shell.h>
+#include "aviso.hpp"
 #include "reloj.hpp"
 #include "panel/panel.hpp"
 #include "espacios.hpp"
@@ -7,7 +8,7 @@
 #include "volumen.hpp"
 
 
-static void abrirBarra(GtkApplication* app, gpointer)
+static void abrirBarra(GtkApplication* app)
 {
     auto* barra = GTK_WINDOW(gtk_application_window_new(app));
 
@@ -22,15 +23,6 @@ static void abrirBarra(GtkApplication* app, gpointer)
     gtk_layer_auto_exclusive_zone_enable(barra);
 
     gtk_widget_add_css_class(GTK_WIDGET(barra), "barra");
-    auto* estilo = gtk_css_provider_new();
-    gtk_css_provider_load_from_resource(estilo, "/nyanix/shell/estilos.css");
-    gtk_style_context_add_provider_for_display(
-        gtk_widget_get_display(GTK_WIDGET(barra)),
-        GTK_STYLE_PROVIDER(estilo),
-        GTK_STYLE_PROVIDER_PRIORITY_APPLICATION
-    );
-    g_object_unref(estilo);
-
     auto* contenido = GTK_CENTER_BOX(gtk_center_box_new());
     auto* espacio = crearIndicadorEspacio();
     auto* reloj = crearMenuReloj(crearReloj());
@@ -47,6 +39,22 @@ static void abrirBarra(GtkApplication* app, gpointer)
     gtk_window_present(barra);
 }
 
+static void activar(GtkApplication* app, gpointer datos)
+{
+    auto* estilo = gtk_css_provider_new();
+    gtk_css_provider_load_from_resource(estilo, "/nyanix/shell/estilos.css");
+    gtk_style_context_add_provider_for_display(
+        gdk_display_get_default(), GTK_STYLE_PROVIDER(estilo),
+        GTK_STYLE_PROVIDER_PRIORITY_APPLICATION
+    );
+    g_object_unref(estilo);
+
+    if (*static_cast<gboolean*>(datos))
+        mostrarAviso(app, "Batería baja", "Queda un 20 % de batería.");
+    else
+        abrirBarra(app);
+}
+
 int main(int argc, char* argv[])
 {
     if (!gtk_init_check() || !gtk_layer_is_supported()) {
@@ -55,7 +63,14 @@ int main(int argc, char* argv[])
     }
 
     auto* app = gtk_application_new(nullptr, G_APPLICATION_NON_UNIQUE);
-    g_signal_connect(app, "activate", G_CALLBACK(abrirBarra), nullptr);
+    gboolean pruebaAviso = FALSE;
+    const GOptionEntry opciones[] = {
+        {"prueba-aviso", 0, 0, G_OPTION_ARG_NONE, &pruebaAviso,
+         "Muestra una tarjeta de notificación de prueba", nullptr},
+        {}
+    };
+    g_application_add_main_option_entries(G_APPLICATION(app), opciones);
+    g_signal_connect(app, "activate", G_CALLBACK(activar), &pruebaAviso);
 
     int resultado = g_application_run(G_APPLICATION(app), argc, argv);
     g_object_unref(app);

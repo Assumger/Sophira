@@ -13,6 +13,7 @@ subdir('src/panel')
 executable(
   'nyanixShell', fuentes_panel,
   'src/main.cpp',
+  'src/aviso.cpp',
   'src/reloj.cpp',
   recursos,
   'src/espacios.cpp',
