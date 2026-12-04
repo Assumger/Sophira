@@ -89,7 +89,6 @@ popover.panel-nyanix button.radio {
     min-height: 52px;
     padding: 0;
     background: #252525;
-    border: 1px solid #494949;
     border-radius: 14px;
     box-shadow: none;
     transition: border-radius 160ms ease-out, background-color 160ms ease-out;
@@ -98,12 +97,14 @@ popover.panel-nyanix button.radio {
 /* Redondeo el botón encendido para reconocerlo de un vistazo. */
 popover.panel-nyanix button.radio.encendido {
     background: #505050;
-    border-color: #737373;
     border-radius: 28px;
 }
 
 popover.panel-nyanix button.radio:hover {
-    border-color: #ababab;
+    background-color: #202020;
+}
+popover.panel-nyanix button.radio.encendido:hover {
+    background-color: #454545;
 }
 
 popover.panel-nyanix button.radio:active {
