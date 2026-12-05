@@ -59,6 +59,7 @@ constexpr Ajuste audio{"Volumen", 0, volumen, leerVolumen};
 GtkWidget* crearPaginaAjustes()
 {
     auto* caja = gtk_box_new(GTK_ORIENTATION_VERTICAL, 18);
+    gtk_widget_add_css_class(caja, "tarjetaAjustes");
     gtk_widget_set_valign(caja, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(caja), crearDeslizante(audio));
     gtk_box_append(GTK_BOX(caja), crearDeslizante(pantalla));

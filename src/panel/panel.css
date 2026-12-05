@@ -140,10 +140,16 @@ popover.panel-nyanix scale highlight {
     border-radius: 8px;
     box-shadow: none;
 }
+popover.panel-nyanix .tarjetaAjustes {
+    --fondoPanel: #343434;
+    background-color: var(--fondoPanel);
+    border-radius: 18px;
+    padding: 14px 16px;
+}
 
-popover.panel-nyanix scale trough {
+popover.panel-nyanix .tarjetaAjustes scale trough {
     min-width: 155px;
-    background: #393939;
+    background-color: #505050;
 }
 
 popover.panel-nyanix scale highlight {
