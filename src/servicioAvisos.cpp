@@ -2,9 +2,83 @@
 #include "aviso.hpp"
 #include <gio/gdesktopappinfo.h>
 #include "protocolo-avisos.h"
+#include <algorithm>
+#include <list>
 #include <map>
+#include <memory>
+#include <string>
 
 namespace {
+struct EntradaHistorial {
+    guint64 clave;
+    std::string aplicacion, titulo, mensaje;
+    gint64 instante;
+    bool critica, leida;
+    std::unique_ptr<GIcon, decltype(&g_object_unref)> icono;
+};
+
+GIcon* copiarIconoHistorial(GIcon* icono)
+{
+    if (!icono)
+        return nullptr;
+
+    constexpr int lado = 64;
+    if (GDK_IS_PIXBUF(icono)) {
+        auto* imagen = GDK_PIXBUF(icono);
+        int ancho = gdk_pixbuf_get_width(imagen);
+        int alto = gdk_pixbuf_get_height(imagen);
+        double escala = std::min(1.0, double(lado) / std::max(ancho, alto));
+
+        return G_ICON(gdk_pixbuf_scale_simple(imagen,
+            std::max(1, int(ancho * escala)), std::max(1, int(alto * escala)),
+            GDK_INTERP_BILINEAR));
+    }
+
+    if (G_IS_FILE_ICON(icono)) {
+        GFile* archivo = g_file_icon_get_file(G_FILE_ICON(icono));
+        g_autofree char* ruta = g_file_get_path(archivo);
+        if (ruta) {
+            auto* imagen = gdk_pixbuf_new_from_file_at_scale(ruta, lado, lado, true, nullptr);
+            if (imagen)
+                return G_ICON(imagen);
+        }
+    }
+
+    return G_ICON(g_object_ref(icono));
+}
+
+struct HistorialAvisos {
+    std::list<EntradaHistorial> entradas;
+    bool abierto = false;
+
+    void guardar(guint64 clave, const char* aplicacion, const char* titulo,
+                 const char* mensaje, GIcon* icono, bool critica, bool transitorio)
+    {
+        entradas.remove_if([clave](const auto& entrada) { return entrada.clave == clave; });
+        if (transitorio)
+            return;
+
+        entradas.push_front({clave, aplicacion, titulo, mensaje, g_get_real_time(),
+                             critica, abierto, {copiarIconoHistorial(icono), g_object_unref}});
+        if (entradas.size() > 15)
+            entradas.pop_back();
+    }
+
+    void cambiarAbierto(bool valor)
+    {
+        abierto = valor;
+        if (abierto) {
+            for (auto& entrada : entradas)
+                entrada.leida = true;
+        }
+    }
+
+    bool haySinLeer() const
+    {
+        return std::any_of(entradas.begin(), entradas.end(),
+                           [](const auto& entrada) { return !entrada.leida; });
+    }
+};
 
 struct Servicio;
 struct Aviso {
@@ -12,6 +86,7 @@ struct Aviso {
     guint id;
     GtkWidget* tarjeta = nullptr;
     guint temporizador = 0;
+    guint64 claveHistorial = 0;
 };
 
 struct Servicio {
@@ -19,6 +94,8 @@ struct Servicio {
     GtkWindow* ventana;
     std::map<guint, Aviso> activos;
     guint siguiente = 0;
+    guint64 ultimaClaveHistorial = 0;
+    HistorialAvisos historial{};
 
     ~Servicio() {
         for (auto& [id, aviso] : activos)
@@ -120,6 +197,7 @@ gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
         }
     }
     if (nuevo) {
+        aviso.claveHistorial = ++servicio->ultimaClaveHistorial;
         aviso.tarjeta = crearTarjetaAviso(titulo, cuerpo, aplicacion, icono);
         auto* clic = gtk_gesture_click_new();
         gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(clic), GDK_BUTTON_PRIMARY);
@@ -139,6 +217,15 @@ gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
     guchar urgencia = 1;
     g_variant_lookup(pistas, "urgency", "y", &urgencia);
     const bool critico = urgencia == 2;
+    gboolean transitorio = false;
+    g_variant_lookup(pistas, "transient", "b", &transitorio);
+
+    servicio->historial.guardar(aviso.claveHistorial, aplicacion, titulo, cuerpo,
+                                icono, critico, transitorio);
+
+    g_log("historialAvisos", G_LOG_LEVEL_DEBUG, "Entradas: %zu, sin leer: %s",
+          servicio->historial.entradas.size(),
+          servicio->historial.haySinLeer() ? "sí" : "no");
     if (critico)
         gtk_widget_add_css_class(aviso.tarjeta, "critica");
     else
