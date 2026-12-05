@@ -30,6 +30,7 @@ pkgs.stdenv.mkDerivation {
   ];
 
   preFixup = ''
+    gappsWrapperArgs+=(--prefix XDG_DATA_DIRS : "${pkgs.adwaita-icon-theme}/share")
     gappsWrapperArgs+=(--prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.wireplumber pkgs.brightnessctl pkgs.libnotify ]})
   '';
 

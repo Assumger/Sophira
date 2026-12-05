@@ -32,12 +32,27 @@ popover.panel-nyanix stacksidebar list {
     box-shadow: none;
 }
 popover.panel-nyanix stacksidebar row {
-    min-height: 38px;
+    min-height: 44px;
     margin: 2px 0;
-    padding: 0 14px;
-    border-radius: 20px;
-    background: transparent;
-    color: #bfbfbf;
+    padding: 0 16px 0 48px;
+    border-radius: 24px;
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: 16px center;
+    background-size: 20px 20px;
+    color: #c8c8c8;
+}
+
+popover.panel-nyanix stacksidebar row:nth-child(1) {
+    background-image: -gtk-icontheme("x-office-calendar-symbolic");
+}
+
+popover.panel-nyanix stacksidebar row:nth-child(2) {
+    background-image: -gtk-icontheme("network-wireless-symbolic");
+}
+
+popover.panel-nyanix stacksidebar row:nth-child(3) {
+    background-image: -gtk-icontheme("preferences-system-symbolic");
 }
 popover.panel-nyanix stacksidebar row:hover {
     background-color: #242424;
