@@ -72,3 +72,7 @@ window.aviso {
 .aviso .tarjeta.critica:hover {
     background-color: #bfbfbf;
 }
+.aviso .origenAviso {
+    font-size: 12px;
+    font-weight: 600;
+}

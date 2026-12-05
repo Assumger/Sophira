@@ -1,5 +1,6 @@
 #include "servicioAvisos.hpp"
 #include "aviso.hpp"
+#include <gio/gdesktopappinfo.h>
 #include "protocolo-avisos.h"
 #include <map>
 
@@ -38,9 +39,26 @@ void cerrar(Aviso& aviso, guint motivo)
         gtk_widget_set_visible(GTK_WIDGET(servicio.ventana), false);
     nyanix_notifications_emit_notification_closed(servicio.interfaz, id, motivo);
 }
+GIcon* buscarIconoAviso(const char* nombre)
+{
+    if (!nombre || !*nombre)
+        return nullptr;
 
+    if (g_path_is_absolute(nombre) || g_str_has_prefix(nombre, "file://")) {
+        g_autoptr(GFile) archivo = g_file_new_for_commandline_arg(nombre);
+        if (g_file_is_native(archivo) &&
+            g_file_query_file_type(archivo, G_FILE_QUERY_INFO_NONE, nullptr) == G_FILE_TYPE_REGULAR)
+            return g_file_icon_new(archivo);
+        return nullptr;
+    }
+
+    auto* tema = gtk_icon_theme_get_for_display(gdk_display_get_default());
+    if (gtk_icon_theme_has_icon(tema, nombre))
+        return g_themed_icon_new(nombre);
+    return nullptr;
+}
 gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
-                 const char* app, guint reemplazo, const char*, const char* titulo,
+                 const char* app, guint reemplazo, const char* nombreIcono, const char* titulo,
                  const char* cuerpo, const char* const*, GVariant* pistas,
                  gint duracion, Servicio* servicio)
 {
@@ -51,9 +69,28 @@ gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
     }
     auto [it, nuevo] = servicio->activos.try_emplace(id, Aviso{servicio, id});
     auto& aviso = it->second;
-    const char* encabezado = *titulo ? titulo : app;
+    const char* aplicacion = app;
+    g_autoptr(GIcon) icono = buscarIconoAviso(nombreIcono);
+    g_autoptr(GDesktopAppInfo) ficha = nullptr;
+    const char* entrada = nullptr;
+
+    if ((!icono || !*aplicacion) &&
+        g_variant_lookup(pistas, "desktop-entry", "&s", &entrada) &&
+        *entrada && !g_strstr_len(entrada, -1, "/")) {
+        g_autofree char* idEscritorio = g_str_has_suffix(entrada, ".desktop")
+            ? g_strdup(entrada) : g_strconcat(entrada, ".desktop", nullptr);
+        ficha = g_desktop_app_info_new(idEscritorio);
+        if (ficha) {
+            if (!*aplicacion)
+                aplicacion = g_app_info_get_display_name(G_APP_INFO(ficha));
+            if (!icono) {
+                g_autofree char* nombre = g_desktop_app_info_get_string(ficha, "Icon");
+                icono = buscarIconoAviso(nombre);
+            }
+        }
+    }
     if (nuevo) {
-        aviso.tarjeta = crearTarjetaAviso(encabezado, cuerpo);
+        aviso.tarjeta = crearTarjetaAviso(titulo, cuerpo, aplicacion, icono);
         auto* clic = gtk_gesture_click_new();
         gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(clic), GDK_BUTTON_PRIMARY);
         g_signal_connect(clic, "released", G_CALLBACK(+[](
@@ -65,7 +102,7 @@ gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
         auto* tarjetas = GTK_BOX(gtk_window_get_child(servicio->ventana));
         gtk_box_append(tarjetas, aviso.tarjeta);
     } else {
-        actualizarTarjetaAviso(aviso.tarjeta, encabezado, cuerpo);
+        actualizarTarjetaAviso(aviso.tarjeta, titulo, cuerpo, aplicacion, icono);
     }
 
     g_clear_handle_id(&aviso.temporizador, g_source_remove);

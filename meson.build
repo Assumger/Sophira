@@ -34,5 +34,6 @@ executable(
     dependency('libpulse-mainloop-glib'),
     dependency('gtk4-layer-shell-0'),
     dependency('gtk4'),
+    dependency('gio-unix-2.0'),
   ],
 )
