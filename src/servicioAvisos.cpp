@@ -80,6 +80,157 @@ struct HistorialAvisos {
     }
 };
 
+GtkWidget* crearFilaHistorial(const EntradaHistorial& entrada)
+{
+    auto* fila = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+    gtk_widget_add_css_class(fila, "filaHistorial");
+
+    if (entrada.icono) {
+        auto* imagen = gtk_image_new_from_gicon(entrada.icono.get());
+        gtk_image_set_pixel_size(GTK_IMAGE(imagen), 28);
+        gtk_widget_set_valign(imagen, GTK_ALIGN_START);
+        gtk_box_append(GTK_BOX(fila), imagen);
+    }
+
+    auto* textos = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 3));
+    gtk_widget_set_hexpand(GTK_WIDGET(textos), true);
+    gtk_box_append(GTK_BOX(fila), GTK_WIDGET(textos));
+
+    auto agregarTexto = [textos](const std::string& texto, const char* clase) {
+        if (texto.empty())
+            return;
+
+        auto* etiqueta = GTK_LABEL(gtk_label_new(texto.c_str()));
+        gtk_label_set_xalign(etiqueta, 0);
+        gtk_label_set_wrap(etiqueta, true);
+        gtk_label_set_wrap_mode(etiqueta, PANGO_WRAP_WORD_CHAR);
+        gtk_label_set_max_width_chars(etiqueta, 38);
+        gtk_widget_add_css_class(GTK_WIDGET(etiqueta), clase);
+        gtk_box_append(textos, GTK_WIDGET(etiqueta));
+    };
+
+    g_autoptr(GDateTime) fecha =
+        g_date_time_new_from_unix_local(entrada.instante / G_USEC_PER_SEC);
+    g_autofree char* hora = g_date_time_format(fecha, "%H:%M");
+
+    const auto& titulo = entrada.titulo.empty() ? entrada.aplicacion : entrada.titulo;
+    std::string detalle = hora;
+    if (!entrada.aplicacion.empty() && entrada.aplicacion != titulo)
+        detalle = entrada.aplicacion + " · " + hora;
+
+    agregarTexto(detalle, "detalleHistorial");
+    agregarTexto(titulo, "tituloHistorial");
+    agregarTexto(entrada.mensaje, "mensajeHistorial");
+    return fila;
+}
+
+struct PanelHistorial {
+    HistorialAvisos& historial;
+    GtkWidget* boton = gtk_menu_button_new();
+    GtkWidget* panel = gtk_popover_new();
+    GtkWidget* punto = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    GtkBox* lista = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 6));
+    GtkWidget* vaciar = gtk_button_new_with_label("Vaciar historial");
+
+    explicit PanelHistorial(HistorialAvisos& historial) : historial(historial)
+    {
+        g_object_ref_sink(boton);
+        gtk_widget_add_css_class(boton, "campanaAvisos");
+        gtk_menu_button_set_has_frame(GTK_MENU_BUTTON(boton), false);
+
+        auto* capas = GTK_OVERLAY(gtk_overlay_new());
+        auto* icono = gtk_image_new_from_icon_name("preferences-system-notifications-symbolic");
+        gtk_image_set_pixel_size(GTK_IMAGE(icono), 16);
+        gtk_widget_set_size_request(GTK_WIDGET(capas), 20, 18);
+        gtk_widget_set_halign(GTK_WIDGET(capas), GTK_ALIGN_CENTER);
+        gtk_widget_set_valign(GTK_WIDGET(capas), GTK_ALIGN_CENTER);
+        gtk_overlay_set_child(capas, icono);
+
+        gtk_widget_add_css_class(punto, "puntoAvisos");
+        gtk_widget_set_halign(punto, GTK_ALIGN_END);
+        gtk_widget_set_valign(punto, GTK_ALIGN_START);
+        gtk_widget_set_can_target(punto, false);
+        gtk_overlay_add_overlay(capas, punto);
+        gtk_menu_button_set_child(GTK_MENU_BUTTON(boton), GTK_WIDGET(capas));
+
+        gtk_popover_set_has_arrow(GTK_POPOVER(panel), false);
+        gtk_widget_add_css_class(panel, "panel-nyanix");
+        gtk_widget_add_css_class(panel, "panelHistorial");
+        gtk_menu_button_set_popover(GTK_MENU_BUTTON(boton), panel);
+
+        auto* contenido = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 12));
+        auto* cabecera = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12));
+        auto* titulo = gtk_label_new("Notificaciones");
+        gtk_label_set_xalign(GTK_LABEL(titulo), 0);
+        gtk_widget_set_hexpand(titulo, true);
+        gtk_widget_add_css_class(titulo, "tituloHistorial");
+        gtk_box_append(cabecera, titulo);
+        gtk_box_append(cabecera, vaciar);
+        gtk_box_append(contenido, GTK_WIDGET(cabecera));
+
+        auto* desplazamiento = GTK_SCROLLED_WINDOW(gtk_scrolled_window_new());
+        gtk_scrolled_window_set_policy(desplazamiento, GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+        gtk_scrolled_window_set_min_content_width(desplazamiento, 300);
+        gtk_scrolled_window_set_max_content_height(desplazamiento, 320);
+        gtk_scrolled_window_set_propagate_natural_height(desplazamiento, true);
+        gtk_scrolled_window_set_child(desplazamiento, GTK_WIDGET(lista));
+        gtk_box_append(contenido, GTK_WIDGET(desplazamiento));
+        gtk_popover_set_child(GTK_POPOVER(panel), GTK_WIDGET(contenido));
+
+        auto alCambiarPanel = +[](GtkWidget* panel, gpointer datos) {
+            auto& vista = *static_cast<PanelHistorial*>(datos);
+            vista.historial.cambiarAbierto(gtk_widget_get_mapped(panel));
+            vista.actualizar();
+        };
+
+        g_signal_connect_after(panel, "map", G_CALLBACK(alCambiarPanel), this);
+        g_signal_connect_after(panel, "unmap", G_CALLBACK(alCambiarPanel), this);
+        g_signal_connect(vaciar, "clicked", G_CALLBACK(+[](GtkButton*, gpointer datos) {
+            auto& vista = *static_cast<PanelHistorial*>(datos);
+            vista.historial.entradas.clear();
+            vista.actualizar();
+        }), this);
+
+        actualizar();
+    }
+
+    ~PanelHistorial()
+    {
+        g_signal_handlers_disconnect_by_data(panel, this);
+        g_signal_handlers_disconnect_by_data(vaciar, this);
+        g_object_unref(boton);
+    }
+
+    void actualizar()
+    {
+        const bool pendientes = historial.haySinLeer();
+        const char* nombre = pendientes
+            ? "Notificaciones sin leer" : "Notificaciones";
+
+        gtk_widget_set_visible(punto, pendientes);
+        gtk_widget_set_tooltip_text(boton, nombre);
+        gtk_accessible_update_property(GTK_ACCESSIBLE(boton),
+                                       GTK_ACCESSIBLE_PROPERTY_LABEL, nombre, -1);
+
+        if (!historial.abierto)
+            return;
+
+        while (auto* fila = gtk_widget_get_first_child(GTK_WIDGET(lista)))
+            gtk_box_remove(lista, fila);
+
+        gtk_widget_set_sensitive(vaciar, !historial.entradas.empty());
+        if (historial.entradas.empty()) {
+            auto* vacio = gtk_label_new("No hay notificaciones");
+            gtk_widget_add_css_class(vacio, "historialVacio");
+            gtk_box_append(lista, vacio);
+            return;
+        }
+
+        for (const auto& entrada : historial.entradas)
+            gtk_box_append(lista, crearFilaHistorial(entrada));
+    }
+};
+
 struct Servicio;
 struct Aviso {
     Servicio* servicio;
@@ -96,6 +247,7 @@ struct Servicio {
     guint siguiente = 0;
     guint64 ultimaClaveHistorial = 0;
     HistorialAvisos historial{};
+    std::unique_ptr<PanelHistorial> panelHistorial{};
 
     ~Servicio() {
         for (auto& [id, aviso] : activos)
@@ -222,6 +374,8 @@ gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
 
     servicio->historial.guardar(aviso.claveHistorial, aplicacion, titulo, cuerpo,
                                 icono, critico, transitorio);
+    if (servicio->panelHistorial)
+        servicio->panelHistorial->actualizar();
 
     g_log("historialAvisos", G_LOG_LEVEL_DEBUG, "Entradas: %zu, sin leer: %s",
           servicio->historial.entradas.size(),
@@ -276,7 +430,7 @@ gboolean informacion(NyanixNotifications* interfaz, GDBusMethodInvocation* llama
 
 } // namespace
 
-bool iniciarServicioAvisos(GtkApplication* app, GError** error)
+bool iniciarServicioAvisos(GtkApplication* app, GError** error, GtkWidget** botonHistorial)
 {
     g_autoptr(GDBusConnection) bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, error);
     if (!bus)
@@ -306,6 +460,10 @@ bool iniciarServicioAvisos(GtkApplication* app, GError** error)
 
     auto* ventana = crearVentanaAvisos(app);
     auto* servicio = new Servicio{NYANIX_NOTIFICATIONS(g_steal_pointer(&interfaz)), ventana, {}};
+    if (botonHistorial) {
+        servicio->panelHistorial = std::make_unique<PanelHistorial>(servicio->historial);
+        *botonHistorial = servicio->panelHistorial->boton;
+    }
     g_object_set_data_full(G_OBJECT(ventana), "servicio-avisos", servicio,
         [](gpointer datos) { delete static_cast<Servicio*>(datos); });
     g_signal_connect(servicio->interfaz, "handle-notify", G_CALLBACK(recibir), servicio);

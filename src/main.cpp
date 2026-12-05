@@ -9,13 +9,14 @@
 #include "volumen.hpp"
 
 
-static void abrirBarra(GtkApplication* app)
+static void abrirBarra(GtkApplication* app, GtkWidget* botonHistorial)
 {
     auto* barra = GTK_WINDOW(gtk_application_window_new(app));
 
     gtk_layer_init_for_window(barra);
     gtk_layer_set_namespace(barra, "nyanixShell");
     gtk_layer_set_layer(barra, GTK_LAYER_SHELL_LAYER_TOP);
+    gtk_layer_set_keyboard_mode(barra, GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
     gtk_layer_set_anchor(barra, GTK_LAYER_SHELL_EDGE_TOP, true);
     gtk_layer_set_anchor(barra, GTK_LAYER_SHELL_EDGE_LEFT, true);
     gtk_layer_set_anchor(barra, GTK_LAYER_SHELL_EDGE_RIGHT, true);
@@ -32,6 +33,8 @@ static void abrirBarra(GtkApplication* app)
     gtk_center_box_set_center_widget(contenido, reloj);
 
     auto* derecha = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    if (botonHistorial)
+        gtk_box_append(GTK_BOX(derecha), botonHistorial);
     gtk_box_append(GTK_BOX(derecha), crearIndicadorVolumen());
     gtk_box_append(GTK_BOX(derecha), crearIndicadorBateria());
     gtk_center_box_set_end_widget(contenido, derecha);
@@ -61,8 +64,9 @@ static void activar(GtkApplication* app, gpointer datos)
         return;
     }
 
+    GtkWidget* botonHistorial = nullptr;
     g_autoptr(GError) error = nullptr;
-    if (!iniciarServicioAvisos(app, &error)) {
+    if (!iniciarServicioAvisos(app, &error, opciones.escuchar ? nullptr : &botonHistorial)) {
         g_printerr("%s\n", error->message);
         opciones.fallo = opciones.escuchar;
     } else if (opciones.escuchar) {
@@ -70,7 +74,7 @@ static void activar(GtkApplication* app, gpointer datos)
     }
 
     if (!opciones.escuchar)
-        abrirBarra(app);
+        abrirBarra(app, botonHistorial);
 
 }
 

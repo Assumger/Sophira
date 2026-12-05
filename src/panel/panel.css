@@ -204,3 +204,80 @@ popover.panel-nyanix button.radio:focus-visible {
     outline: 2px solid #eee;
     outline-offset: 2px;
 }
+menubutton.campanaAvisos > button {
+    min-width: 30px;
+    min-height: 0;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 20px;
+    box-shadow: none;
+    background: #303030;
+    color: #ededed;
+}
+
+menubutton.campanaAvisos > button:hover {
+    background: #222222;
+}
+
+menubutton.campanaAvisos > button:checked {
+    background: #484848;
+}
+
+menubutton.campanaAvisos > button:checked:hover {
+    background: #393939;
+}
+
+menubutton.campanaAvisos > button:focus-visible,
+popover.panelHistorial button:focus-visible {
+    outline: 2px solid #ededed;
+    outline-offset: -2px;
+}
+
+.puntoAvisos {
+    min-width: 6px;
+    min-height: 6px;
+    border-radius: 50%;
+    background: #fafafa;
+    box-shadow: 0 0 0 1px #242424;
+}
+
+popover.panelHistorial .filaHistorial {
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: #363636;
+}
+
+popover.panelHistorial .tituloHistorial {
+    font-weight: 700;
+    color: #fafafa;
+}
+
+popover.panelHistorial .detalleHistorial {
+    font-size: 12px;
+    color: #c4c4c4;
+}
+
+popover.panelHistorial .mensajeHistorial {
+    font-size: 14px;
+    font-weight: 400;
+    color: #dedede;
+}
+
+popover.panelHistorial .historialVacio {
+    padding: 18px 8px;
+    color: #bdbdbd;
+}
+
+popover.panelHistorial button {
+    min-height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 16px;
+    box-shadow: none;
+    background: #404040;
+    color: #ededed;
+}
+
+popover.panelHistorial button:hover {
+    background: #303030;
+}

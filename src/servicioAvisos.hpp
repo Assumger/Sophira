@@ -2,4 +2,4 @@
 
 #include <gtk/gtk.h>
 
-bool iniciarServicioAvisos(GtkApplication* app, GError** error);
+bool iniciarServicioAvisos(GtkApplication* app, GError** error, GtkWidget** botonHistorial);
