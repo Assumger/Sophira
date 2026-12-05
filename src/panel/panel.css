@@ -14,9 +14,10 @@ menubutton.reloj-panel > button:checked {
 popover.panel-nyanix > contents {
     background: #191919;
     color: #ededed;
-    border: 3px solid #414141;
-    border-radius: 1px;
-    padding: 10px;
+    border: 0;
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: none;
 }
 popover.panel-nyanix label {
     font-family: Inter, sans-serif;
