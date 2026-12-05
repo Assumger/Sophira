@@ -36,13 +36,18 @@ window.aviso {
 
 .aviso .tarjeta {
     min-width: 240px;
-    padding: 14px 20px;
-    border: 1px solid #484848;
+    padding: 16px 20px;
+    border: 0;
     border-radius: 18px;
-    background: #242424;
-    color: #d2d2d2;
+    background-color: #343434;
+    color: #d6d6d6;
     font: 14px Inter, sans-serif;
     animation: entrada-aviso 160ms ease-out;
+    transition: background-color 120ms ease-out;
+}
+
+.aviso .tarjeta:hover {
+    background-color: #292929;
 }
 
 .aviso .titulo {
@@ -56,6 +61,14 @@ window.aviso {
     to { transform: translateY(0); }
 }
 .aviso .tarjeta.critica {
-    border-color: #606060;
-    background-color: #303030;
+    background-color: #d4d4d4;
+    color: #303030;
+}
+
+.aviso .tarjeta.critica .titulo {
+    color: #181818;
+}
+
+.aviso .tarjeta.critica:hover {
+    background-color: #bfbfbf;
 }
