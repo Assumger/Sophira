@@ -39,6 +39,34 @@ void cerrar(Aviso& aviso, guint motivo)
         gtk_widget_set_visible(GTK_WIDGET(servicio.ventana), false);
     nyanix_notifications_emit_notification_closed(servicio.interfaz, id, motivo);
 }
+GIcon* leerImagenAviso(GVariant* pistas)
+{
+    gint ancho, alto, pasoFila, bits, canales;
+    gboolean tieneAlfa;
+    g_autoptr(GVariant) pixeles = nullptr;
+
+    if (!g_variant_lookup(pistas, "image-data", "(iiibii@ay)",
+                          &ancho, &alto, &pasoFila, &tieneAlfa,
+                          &bits, &canales, &pixeles))
+        return nullptr;
+
+    if (ancho <= 0 || alto <= 0 || bits != 8 || canales != (tieneAlfa ? 4 : 3))
+        return nullptr;
+
+    const gint64 bytesPorFila = static_cast<gint64>(ancho) * canales;
+    if (pasoFila < bytesPorFila)
+        return nullptr;
+
+    // La última fila puede venir sin los bytes de relleno.
+    const guint64 bytesNecesarios = static_cast<guint64>(alto - 1) * pasoFila + bytesPorFila;
+    if (g_variant_get_size(pixeles) < bytesNecesarios)
+        return nullptr;
+
+    g_autoptr(GBytes) datos = g_variant_get_data_as_bytes(pixeles);
+    auto* imagen = gdk_pixbuf_new_from_bytes(datos, GDK_COLORSPACE_RGB, tieneAlfa,
+                                             bits, ancho, alto, pasoFila);
+    return imagen ? G_ICON(imagen) : nullptr;
+}
 GIcon* buscarIconoAviso(const char* nombre)
 {
     if (!nombre || !*nombre)
@@ -70,7 +98,9 @@ gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
     auto [it, nuevo] = servicio->activos.try_emplace(id, Aviso{servicio, id});
     auto& aviso = it->second;
     const char* aplicacion = app;
-    g_autoptr(GIcon) icono = buscarIconoAviso(nombreIcono);
+    g_autoptr(GIcon) icono = leerImagenAviso(pistas);
+    if (!icono)
+        icono = buscarIconoAviso(nombreIcono);
     g_autoptr(GDesktopAppInfo) ficha = nullptr;
     const char* entrada = nullptr;
 
