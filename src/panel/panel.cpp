@@ -1,22 +1,26 @@
 #include "panel.hpp"
 #include "conexiones.hpp"
 #include "ajustes.hpp"
+#include <glib-unix.h>
+#include <signal.h>
 
 namespace {
 
-void volverAlCalendario(GtkWidget* panel, gpointer datos)
+gboolean recargarEstilo(gpointer datos)
 {
-    // Al abrir el reloj pruebo mi hoja de estilos si la tengo enlazada.
-    auto* pantalla = gtk_widget_get_display(panel);
+    auto* pantalla = gtk_widget_get_display(GTK_WIDGET(datos));
     auto* estilo = GTK_CSS_PROVIDER(g_object_get_data(G_OBJECT(pantalla), "nyanix-estilo-panel"));
     g_autofree char* ruta = g_build_filename(g_get_user_config_dir(), "nyanix", "panel.css", nullptr);
     if (g_file_test(ruta, G_FILE_TEST_IS_REGULAR))
         gtk_css_provider_load_from_path(estilo, ruta);
     else
         gtk_css_provider_load_from_resource(estilo, "/nyanix/shell/panel/panel.css");
+    return G_SOURCE_CONTINUE;
+}
 
-    auto* paginas = GTK_STACK(datos);  
-
+void volverAlCalendario(GtkWidget* panel, gpointer datos)
+{
+    recargarEstilo(panel);
     auto* paginas = GTK_STACK(datos);
     auto* calendario = gtk_stack_get_child_by_name(paginas, "calendario");
     g_autoptr(GDateTime) hoy = g_date_time_new_now_local();
@@ -50,6 +54,10 @@ GtkWidget* crearMenuReloj(GtkWidget* reloj)
     gtk_widget_add_css_class(panel, "panel-nyanix");
     gtk_menu_button_set_popover(GTK_MENU_BUTTON(boton), panel);
     cargarEstilo(gtk_widget_get_display(boton));
+    // Así puedo probar el CSS con el panel abierto.
+    const guint senal = g_unix_signal_add(SIGUSR2, recargarEstilo, panel);
+    g_object_set_data_full(G_OBJECT(panel), "senalRecarga", GUINT_TO_POINTER(senal),
+        [](gpointer dato) { g_source_remove(GPOINTER_TO_UINT(dato)); });
 
     auto* paginas = GTK_STACK(gtk_stack_new());
     gtk_stack_add_titled(paginas, gtk_calendar_new(), "calendario", "Calendario");
@@ -66,3 +74,4 @@ GtkWidget* crearMenuReloj(GtkWidget* reloj)
     g_signal_connect(panel, "show", G_CALLBACK(volverAlCalendario), paginas);
     return boton;
 }
+
