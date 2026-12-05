@@ -53,20 +53,6 @@ popover.panel-nyanix stacksidebar row:focus-visible {
     outline: 2px solid #eee;
     outline-offset: -2px;
 }
-popover.panel-nyanix stacksidebar,
-popover.panel-nyanix stacksidebar list {
-    background: transparent;
-}
-popover.panel-nyanix stacksidebar row {
-    min-height: 30px;
-    padding: 2px 8px;
-    border-radius: 7px;
-    color: #bfbfbf;
-}
-popover.panel-nyanix stacksidebar row:selected {
-    background: #383838;
-    color: white;
-}
 popover.panel-nyanix calendar {
     padding: 4px;
     border: 0;
