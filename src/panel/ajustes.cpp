@@ -55,6 +55,29 @@ constexpr Ajuste pantalla{"Brillo", 1, brillo, leerBrillo};
 constexpr Ajuste audio{"Volumen", 0, volumen, leerVolumen};
 
 } // namespace
+std::optional<Nivel> consultarNivelActual(bool brillo, GError** error)
+{
+    const auto& ajuste = brillo ? pantalla : audio;
+    g_autoptr(GSubprocessLauncher) lanzador =
+        g_subprocess_launcher_new(G_SUBPROCESS_FLAGS_STDOUT_PIPE);
+    g_subprocess_launcher_setenv(lanzador, "LC_ALL", "C", true);
+
+    g_autoptr(GSubprocess) proceso = ajuste.ejecutar(lanzador, nullptr, error);
+    if (!proceso)
+        return {};
+
+    g_autofree char* salida = nullptr;
+    if (!g_subprocess_communicate_utf8(proceso, nullptr, nullptr, &salida, nullptr, error) ||
+        !g_subprocess_wait_check(proceso, nullptr, error))
+        return {};
+
+    auto nivel = ajuste.interpretar(salida);
+    if (!nivel)
+        g_set_error(error, G_IO_ERROR, G_IO_ERROR_INVALID_DATA,
+                    "No pude interpretar el nivel de %s.", ajuste.titulo);
+
+    return nivel;
+}
 
 GtkWidget* crearPaginaAjustes()
 {

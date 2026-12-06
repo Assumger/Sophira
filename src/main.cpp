@@ -4,12 +4,14 @@
 #include "servicioAvisos.hpp"
 #include "reloj.hpp"
 #include "panel/panel.hpp"
+#include "panel/ajustes.hpp"
 #include "espacios.hpp"
 #include "bateria.hpp"
 #include "volumen.hpp"
 
-static void mostrarIndicadorNivel(GtkApplication* app, bool brillo, int porcentaje)
+static void mostrarIndicadorNivel(GtkApplication* app, bool brillo, const Nivel& estado)
 {
+    const int porcentaje = estado.porcentaje;
     auto* ventana = GTK_WINDOW(gtk_application_window_new(app));
     gtk_layer_init_for_window(ventana);
     gtk_layer_set_namespace(ventana, "indicadorNivel");
@@ -24,9 +26,11 @@ static void mostrarIndicadorNivel(GtkApplication* app, bool brillo, int porcenta
 
     auto* capsula = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 7));
     gtk_widget_add_css_class(GTK_WIDGET(capsula), "capsulaNivel");
-
-    const char* nombreIcono = brillo ? "display-brightness-symbolic"
-                                     : "audio-volume-medium-symbolic";
+    const char* nombreIcono = "display-brightness-symbolic";
+    if (!brillo) {
+        nombreIcono = estado.silenciado ? "audio-volume-muted-symbolic"
+                                        : "audio-volume-medium-symbolic";
+    }
     auto* icono = gtk_image_new_from_icon_name(nombreIcono);
     gtk_image_set_pixel_size(GTK_IMAGE(icono), 16);
     gtk_widget_set_halign(icono, GTK_ALIGN_CENTER);
@@ -35,7 +39,7 @@ static void mostrarIndicadorNivel(GtkApplication* app, bool brillo, int porcenta
     auto* nivel = GTK_PROGRESS_BAR(gtk_progress_bar_new());
     gtk_orientable_set_orientation(GTK_ORIENTABLE(nivel), GTK_ORIENTATION_VERTICAL);
     gtk_progress_bar_set_inverted(nivel, true);
-    gtk_progress_bar_set_fraction(nivel, porcentaje / 100.0);
+    gtk_progress_bar_set_fraction(nivel, MIN(porcentaje, 100) / 100.0);
     gtk_widget_set_halign(GTK_WIDGET(nivel), GTK_ALIGN_CENTER);
     gtk_box_append(capsula, GTK_WIDGET(nivel));
 
@@ -104,7 +108,16 @@ static void activar(GtkApplication* app, gpointer datos)
     g_object_unref(estilo);
     auto& opciones = *static_cast<Opciones*>(datos);
     if (opciones.probarVolumen || opciones.probarBrillo) {
-        mostrarIndicadorNivel(app, opciones.probarBrillo, opciones.probarBrillo ? 70 : 35);
+        const bool brillo = opciones.probarBrillo;
+        g_autoptr(GError) error = nullptr;
+        auto nivel = consultarNivelActual(brillo, &error);
+        if (!nivel) {
+            g_printerr("%s\n", error->message);
+            opciones.fallo = true;
+            return;
+        }
+
+        mostrarIndicadorNivel(app, brillo, *nivel);
         return;
     }
     if (opciones.prueba && !opciones.escuchar) {
@@ -137,9 +150,9 @@ int main(int argc, char* argv[])
     Opciones modo;
     const GOptionEntry opciones[] = {
         {"probarVolumen", 0, 0, G_OPTION_ARG_NONE, &modo.probarVolumen,
-         "Muestra el indicador de volumen al 35 %", nullptr},
+         "Muestra el volumen actual de la salida de audio", nullptr},
         {"probarBrillo", 0, 0, G_OPTION_ARG_NONE, &modo.probarBrillo,
-         "Muestra el indicador de brillo al 70 %", nullptr},
+         "Muestra el brillo actual de la pantalla", nullptr},
         {"prueba-aviso", 0, 0, G_OPTION_ARG_NONE, &modo.prueba,
          "Muestra una tarjeta de notificación de prueba", nullptr},
         {"escuchar-avisos", 0, 0, G_OPTION_ARG_NONE, &modo.escuchar,
