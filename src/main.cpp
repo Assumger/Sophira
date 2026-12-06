@@ -8,6 +8,48 @@
 #include "bateria.hpp"
 #include "volumen.hpp"
 
+static void mostrarIndicadorNivel(GtkApplication* app, bool brillo, int porcentaje)
+{
+    auto* ventana = GTK_WINDOW(gtk_application_window_new(app));
+    gtk_layer_init_for_window(ventana);
+    gtk_layer_set_namespace(ventana, "indicadorNivel");
+    gtk_layer_set_layer(ventana, GTK_LAYER_SHELL_LAYER_OVERLAY);
+    gtk_layer_set_anchor(ventana, GTK_LAYER_SHELL_EDGE_RIGHT, true);
+    gtk_layer_set_margin(ventana, GTK_LAYER_SHELL_EDGE_RIGHT, 14);
+    gtk_layer_set_exclusive_zone(ventana, -1);
+    gtk_layer_set_keyboard_mode(ventana, GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
+    gtk_window_set_decorated(ventana, false);
+    gtk_window_set_default_size(ventana, 1, 1);
+    gtk_widget_add_css_class(GTK_WIDGET(ventana), "indicadorNivel");
+
+    auto* capsula = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 7));
+    gtk_widget_add_css_class(GTK_WIDGET(capsula), "capsulaNivel");
+
+    const char* nombreIcono = brillo ? "display-brightness-symbolic"
+                                     : "audio-volume-medium-symbolic";
+    auto* icono = gtk_image_new_from_icon_name(nombreIcono);
+    gtk_image_set_pixel_size(GTK_IMAGE(icono), 16);
+    gtk_widget_set_halign(icono, GTK_ALIGN_CENTER);
+    gtk_box_append(capsula, icono);
+
+    auto* nivel = GTK_PROGRESS_BAR(gtk_progress_bar_new());
+    gtk_orientable_set_orientation(GTK_ORIENTABLE(nivel), GTK_ORIENTATION_VERTICAL);
+    gtk_progress_bar_set_inverted(nivel, true);
+    gtk_progress_bar_set_fraction(nivel, porcentaje / 100.0);
+    gtk_widget_set_halign(GTK_WIDGET(nivel), GTK_ALIGN_CENTER);
+    gtk_box_append(capsula, GTK_WIDGET(nivel));
+
+    g_autofree char* texto = g_strdup_printf("%d%%", porcentaje);
+    gtk_box_append(capsula, gtk_label_new(texto));
+
+    gtk_window_set_child(ventana, GTK_WIDGET(capsula));
+    gtk_window_present(ventana);
+
+    g_timeout_add_once(4000, [](gpointer datos) {
+        gtk_window_destroy(GTK_WINDOW(datos));
+        g_object_unref(datos);
+    }, g_object_ref(ventana));
+}
 
 static void abrirBarra(GtkApplication* app, GtkWidget* botonHistorial)
 {
@@ -46,6 +88,8 @@ static void abrirBarra(GtkApplication* app, GtkWidget* botonHistorial)
 struct Opciones {
     gboolean prueba = FALSE;
     gboolean escuchar = FALSE;
+    gboolean probarVolumen = FALSE;
+    gboolean probarBrillo = FALSE;
     bool fallo = false;
 };
 
@@ -59,6 +103,10 @@ static void activar(GtkApplication* app, gpointer datos)
     );
     g_object_unref(estilo);
     auto& opciones = *static_cast<Opciones*>(datos);
+    if (opciones.probarVolumen || opciones.probarBrillo) {
+        mostrarIndicadorNivel(app, opciones.probarBrillo, opciones.probarBrillo ? 70 : 35);
+        return;
+    }
     if (opciones.prueba && !opciones.escuchar) {
         mostrarAviso(app, "Batería baja", "Queda un 20 % de batería.");
         return;
@@ -88,6 +136,10 @@ int main(int argc, char* argv[])
     auto* app = gtk_application_new(nullptr, G_APPLICATION_NON_UNIQUE);
     Opciones modo;
     const GOptionEntry opciones[] = {
+        {"probarVolumen", 0, 0, G_OPTION_ARG_NONE, &modo.probarVolumen,
+         "Muestra el indicador de volumen al 35 %", nullptr},
+        {"probarBrillo", 0, 0, G_OPTION_ARG_NONE, &modo.probarBrillo,
+         "Muestra el indicador de brillo al 70 %", nullptr},
         {"prueba-aviso", 0, 0, G_OPTION_ARG_NONE, &modo.prueba,
          "Muestra una tarjeta de notificación de prueba", nullptr},
         {"escuchar-avisos", 0, 0, G_OPTION_ARG_NONE, &modo.escuchar,
