@@ -11,50 +11,135 @@
 
 static void mostrarIndicadorNivel(GtkApplication* app, bool brillo, const Nivel& estado)
 {
-    const int porcentaje = estado.porcentaje;
-    auto* ventana = GTK_WINDOW(gtk_application_window_new(app));
-    gtk_layer_init_for_window(ventana);
-    gtk_layer_set_namespace(ventana, "indicadorNivel");
-    gtk_layer_set_layer(ventana, GTK_LAYER_SHELL_LAYER_OVERLAY);
-    gtk_layer_set_anchor(ventana, GTK_LAYER_SHELL_EDGE_RIGHT, true);
-    gtk_layer_set_margin(ventana, GTK_LAYER_SHELL_EDGE_RIGHT, 14);
-    gtk_layer_set_exclusive_zone(ventana, -1);
-    gtk_layer_set_keyboard_mode(ventana, GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
-    gtk_window_set_decorated(ventana, false);
-    gtk_window_set_default_size(ventana, 1, 1);
-    gtk_widget_add_css_class(GTK_WIDGET(ventana), "indicadorNivel");
+    static guint idVentana = 0;
+    static guint temporizador = 0;
+    static GtkImage* icono = nullptr;
+    static GtkProgressBar* nivel = nullptr;
+    static GtkLabel* texto = nullptr;
 
-    auto* capsula = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 7));
-    gtk_widget_add_css_class(GTK_WIDGET(capsula), "capsulaNivel");
+    auto* ventana = idVentana ? gtk_application_get_window_by_id(app, idVentana) : nullptr;
+
+    if (!ventana) {
+        ventana = GTK_WINDOW(gtk_application_window_new(app));
+        idVentana = gtk_application_window_get_id(GTK_APPLICATION_WINDOW(ventana));
+
+        gtk_layer_init_for_window(ventana);
+        gtk_layer_set_namespace(ventana, "indicadorNivel");
+        gtk_layer_set_layer(ventana, GTK_LAYER_SHELL_LAYER_OVERLAY);
+        gtk_layer_set_anchor(ventana, GTK_LAYER_SHELL_EDGE_RIGHT, true);
+        gtk_layer_set_margin(ventana, GTK_LAYER_SHELL_EDGE_RIGHT, 14);
+        gtk_layer_set_exclusive_zone(ventana, -1);
+        gtk_layer_set_keyboard_mode(ventana, GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
+        gtk_window_set_decorated(ventana, false);
+        gtk_window_set_default_size(ventana, 1, 1);
+        gtk_widget_add_css_class(GTK_WIDGET(ventana), "indicadorNivel");
+
+        auto* capsula = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 7));
+        gtk_widget_add_css_class(GTK_WIDGET(capsula), "capsulaNivel");
+
+        icono = GTK_IMAGE(gtk_image_new());
+        gtk_image_set_pixel_size(icono, 16);
+        gtk_widget_set_halign(GTK_WIDGET(icono), GTK_ALIGN_CENTER);
+        gtk_box_append(capsula, GTK_WIDGET(icono));
+
+        nivel = GTK_PROGRESS_BAR(gtk_progress_bar_new());
+        gtk_orientable_set_orientation(GTK_ORIENTABLE(nivel), GTK_ORIENTATION_VERTICAL);
+        gtk_progress_bar_set_inverted(nivel, true);
+        gtk_widget_set_halign(GTK_WIDGET(nivel), GTK_ALIGN_CENTER);
+        gtk_box_append(capsula, GTK_WIDGET(nivel));
+
+        texto = GTK_LABEL(gtk_label_new(nullptr));
+        gtk_box_append(capsula, GTK_WIDGET(texto));
+        gtk_window_set_child(ventana, GTK_WIDGET(capsula));
+    }
+
     const char* nombreIcono = "display-brightness-symbolic";
     if (!brillo) {
         nombreIcono = estado.silenciado ? "audio-volume-muted-symbolic"
                                         : "audio-volume-medium-symbolic";
     }
-    auto* icono = gtk_image_new_from_icon_name(nombreIcono);
-    gtk_image_set_pixel_size(GTK_IMAGE(icono), 16);
-    gtk_widget_set_halign(icono, GTK_ALIGN_CENTER);
-    gtk_box_append(capsula, icono);
 
-    auto* nivel = GTK_PROGRESS_BAR(gtk_progress_bar_new());
-    gtk_orientable_set_orientation(GTK_ORIENTABLE(nivel), GTK_ORIENTATION_VERTICAL);
-    gtk_progress_bar_set_inverted(nivel, true);
-    gtk_progress_bar_set_fraction(nivel, MIN(porcentaje, 100) / 100.0);
-    gtk_widget_set_halign(GTK_WIDGET(nivel), GTK_ALIGN_CENTER);
-    gtk_box_append(capsula, GTK_WIDGET(nivel));
+    gtk_image_set_from_icon_name(icono, nombreIcono);
+    gtk_progress_bar_set_fraction(nivel, MIN(estado.porcentaje, 100) / 100.0);
+    g_autofree char* porcentaje = g_strdup_printf("%d%%", estado.porcentaje);
+    gtk_label_set_text(texto, porcentaje);
 
-    g_autofree char* texto = g_strdup_printf("%d%%", porcentaje);
-    gtk_box_append(capsula, gtk_label_new(texto));
+    if (!gtk_widget_get_visible(GTK_WIDGET(ventana)))
+        gtk_window_present(ventana);
 
-    gtk_window_set_child(ventana, GTK_WIDGET(capsula));
-    gtk_window_present(ventana);
+    if (temporizador)
+        g_source_remove(temporizador);
 
-    g_timeout_add_once(4000, [](gpointer datos) {
+    temporizador = g_timeout_add_full(G_PRIORITY_DEFAULT, 4000, [](gpointer datos) -> gboolean {
+        temporizador = 0;
+        idVentana = 0;
         gtk_window_destroy(GTK_WINDOW(datos));
-        g_object_unref(datos);
-    }, g_object_ref(ventana));
+        return G_SOURCE_REMOVE;
+    }, g_object_ref(ventana), g_object_unref);
+}
+struct LecturaIndicador {
+    bool brillo;
+    std::optional<Nivel> nivel;
+};
+
+static void solicitarIndicador(GtkApplication* app, bool brillo)
+{
+    static bool leyendo = false;
+    static std::optional<bool> pendiente;
+
+    if (leyendo) {
+        pendiente = brillo;
+        return;
+    }
+
+    leyendo = true;
+    g_application_hold(G_APPLICATION(app));
+
+    auto* tarea = g_task_new(app, nullptr, [](GObject* origen, GAsyncResult* resultado, gpointer) {
+        auto* app = GTK_APPLICATION(origen);
+        auto* tarea = G_TASK(resultado);
+        auto* lectura = static_cast<LecturaIndicador*>(g_task_get_task_data(tarea));
+        g_autoptr(GError) error = nullptr;
+        leyendo = false;
+
+        if (!g_task_propagate_boolean(tarea, &error)) {
+            g_printerr("%s\n", error->message);
+        } else if (!pendiente.has_value() || *pendiente == lectura->brillo) {
+            mostrarIndicadorNivel(app, lectura->brillo, *lectura->nivel);
+        }
+
+        if (pendiente.has_value()) {
+            const bool siguienteBrillo = *pendiente;
+            pendiente.reset();
+            solicitarIndicador(app, siguienteBrillo);
+        }
+
+        g_application_release(G_APPLICATION(app));
+    }, nullptr);
+
+    g_task_set_task_data(tarea, new LecturaIndicador{brillo, {}}, [](gpointer datos) {
+        delete static_cast<LecturaIndicador*>(datos);
+    });
+
+    g_task_run_in_thread(tarea, [](GTask* tarea, gpointer, gpointer datos, GCancellable*) {
+        auto* lectura = static_cast<LecturaIndicador*>(datos);
+        GError* error = nullptr;
+        lectura->nivel = consultarNivelActual(lectura->brillo, &error);
+
+        if (lectura->nivel)
+            g_task_return_boolean(tarea, true);
+        else
+            g_task_return_error(tarea, error);
+    });
+
+    g_object_unref(tarea);
 }
 
+static void alPedirIndicador(GSimpleAction* accion, GVariant*, gpointer datos)
+{
+    const char* nombre = g_action_get_name(G_ACTION(accion));
+    solicitarIndicador(GTK_APPLICATION(datos), g_str_equal(nombre, "mostrarBrillo"));
+}
 static void abrirBarra(GtkApplication* app, GtkWidget* botonHistorial)
 {
     auto* barra = GTK_WINDOW(gtk_application_window_new(app));
@@ -99,6 +184,9 @@ struct Opciones {
 
 static void activar(GtkApplication* app, gpointer datos)
 {
+    if (gtk_application_get_windows(app))
+        return;
+
     auto* estilo = gtk_css_provider_new();
     gtk_css_provider_load_from_resource(estilo, "/nyanix/shell/estilos.css");
     gtk_style_context_add_provider_for_display(
@@ -160,6 +248,25 @@ int main(int argc, char* argv[])
         {}
     };
     g_application_add_main_option_entries(G_APPLICATION(app), opciones);
+    g_signal_connect(app, "handle-local-options",
+        G_CALLBACK(+[](GApplication* aplicacion, GVariantDict*, gpointer datos) -> gint {
+            const auto& modo = *static_cast<Opciones*>(datos);
+
+            if (!modo.prueba && !modo.escuchar && !modo.probarVolumen && !modo.probarBrillo) {
+                g_application_set_application_id(aplicacion, "org.nyanix.Shell");
+                g_application_set_flags(aplicacion, G_APPLICATION_DEFAULT_FLAGS);
+            }
+
+            return -1;
+        }), &modo);
+
+    const GActionEntry acciones[] = {
+        {"mostrarVolumen", alPedirIndicador},
+        {"mostrarBrillo", alPedirIndicador},
+    };
+
+    g_action_map_add_action_entries(G_ACTION_MAP(app), acciones,
+                                    G_N_ELEMENTS(acciones), app);
     g_signal_connect(app, "activate", G_CALLBACK(activar), &modo);
 
     int resultado = g_application_run(G_APPLICATION(app), argc, argv);
