@@ -114,13 +114,24 @@ GtkWidget* crearFilaHistorial(const EntradaHistorial& entrada)
         g_date_time_new_from_unix_local(entrada.instante / G_USEC_PER_SEC);
     g_autofree char* hora = g_date_time_format(fecha, "%H:%M");
 
-    const auto& titulo = entrada.titulo.empty() ? entrada.aplicacion : entrada.titulo;
-    std::string detalle = hora;
-    if (!entrada.aplicacion.empty() && entrada.aplicacion != titulo)
-        detalle = entrada.aplicacion + " · " + hora;
+    auto* cabecera = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8));
 
-    agregarTexto(detalle, "detalleHistorial");
-    agregarTexto(titulo, "tituloHistorial");
+    if (!entrada.titulo.empty()) {
+        auto* titulo = GTK_LABEL(gtk_label_new(entrada.titulo.c_str()));
+        gtk_label_set_xalign(titulo, 0);
+        gtk_label_set_wrap(titulo, true);
+        gtk_label_set_wrap_mode(titulo, PANGO_WRAP_WORD_CHAR);
+        gtk_label_set_max_width_chars(titulo, 38);
+        gtk_widget_add_css_class(GTK_WIDGET(titulo), "tituloHistorial");
+        gtk_box_append(cabecera, GTK_WIDGET(titulo));
+    }
+
+    auto* etiquetaHora = gtk_label_new(hora);
+    gtk_widget_set_valign(etiquetaHora, GTK_ALIGN_START);
+    gtk_widget_add_css_class(etiquetaHora, "detalleHistorial");
+    gtk_box_append(cabecera, etiquetaHora);
+    gtk_box_append(textos, GTK_WIDGET(cabecera));
+
     agregarTexto(entrada.mensaje, "mensajeHistorial");
     return fila;
 }
