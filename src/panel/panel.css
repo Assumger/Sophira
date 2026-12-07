@@ -35,6 +35,9 @@ popover.panel-nyanix > contents {
     padding: 16px;
     box-shadow: none;
 }
+menubutton.reloj-panel > popover.panel-nyanix > contents {
+    --fondoPanel: #1e1b26;
+}
 popover.panel-nyanix label {
     font-family: Inter, sans-serif;
     font-size: 15px;
@@ -87,7 +90,7 @@ popover.panel-nyanix calendar {
     padding: 10px;
     border: 0;
     border-radius: 18px;
-    background: #211e28;
+    background: #17151d;
     color: #eee9f3;
 }
 
@@ -164,7 +167,7 @@ popover.panel-nyanix .tarjetaAjustes {
 
 popover.panel-nyanix .tarjetaAjustes scale trough {
     min-width: 155px;
-    background-color: #40394b;
+    background-color: #332e41;
 }
 
 popover.panel-nyanix scale highlight {
@@ -189,7 +192,7 @@ popover.panel-nyanix button.radio {
     min-width: 64px;
     min-height: 52px;
     padding: 0;
-    background: #373737;
+    background: #282433;
     border: none;
     border-color: transparent;
     outline: none;
@@ -204,8 +207,8 @@ popover.panel-nyanix button.radio.encendido {
     border-radius: 28px;
 }
 
-popover.panel-nyanix button.radio:hover {
-    background-color: #323232;
+popover.panel-nyanix button.radio:not(.encendido):hover {
+    background: #211e29;
 }
 
 popover.panel-nyanix button.radio.encendido:hover {
@@ -435,7 +438,7 @@ popover.panel-nyanix button.radio .estadoConexion {
 }
 
 popover.panel-nyanix button.radio.encendido {
-    background-color: #463950;
+    background-color: #3f325c;
 }
 
 popover.panel-nyanix button.radio.encendido:hover {
@@ -447,7 +450,7 @@ popover.panel-nyanix button.botonCaptura {
     padding: 0;
     border: 0;
     border-radius: 14px;
-    background: #302a38;
+    background: #282433;
     color: #e2d7eb;
     box-shadow: none;
 }
