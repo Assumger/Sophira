@@ -4,12 +4,27 @@ menubutton.reloj-panel > button {
     padding: 0;
     margin: 0;
     border: 0;
-    background: transparent;
+    border-radius: 99px;
+    background: #40324f;
+    color: #efdfee;
     box-shadow: none;
 }
-menubutton.reloj-panel > button:hover,
+
+menubutton.reloj-panel > button:hover {
+    background: #35293f;
+}
+
 menubutton.reloj-panel > button:checked {
-    background: #292929;
+    background: #51405f;
+}
+
+menubutton.reloj-panel > button:checked:hover {
+    background: #44354f;
+}
+
+menubutton.reloj-panel > button:focus-visible {
+    outline: 2px solid #d1b7e8;
+    outline-offset: -2px;
 }
 popover.panel-nyanix > contents {
     --fondoPanel: #2b2b2b;
