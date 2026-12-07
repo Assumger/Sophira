@@ -203,19 +203,20 @@ struct PanelHistorial {
 
         auto montarAccion = [](GtkButton* boton, const char* nombreIcono,
                                GtkLabel* titulo, const char* detalle) {
-            auto* fila = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8));
+            auto* fila = GTK_CENTER_BOX(gtk_center_box_new());
             auto* icono = gtk_image_new_from_icon_name(nombreIcono);
             auto* textos = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 2));
             auto* subtitulo = GTK_LABEL(gtk_label_new(detalle));
 
-            gtk_label_set_xalign(titulo, 0);
-            gtk_label_set_xalign(subtitulo, 0);
+            gtk_widget_set_valign(GTK_WIDGET(textos), GTK_ALIGN_CENTER);
+            gtk_label_set_xalign(titulo, 0.5f);
+            gtk_label_set_xalign(subtitulo, 0.5f);
             gtk_widget_add_css_class(GTK_WIDGET(titulo), "tituloAccion");
             gtk_widget_add_css_class(GTK_WIDGET(subtitulo), "detalleAccion");
             gtk_box_append(textos, GTK_WIDGET(titulo));
             gtk_box_append(textos, GTK_WIDGET(subtitulo));
-            gtk_box_append(fila, icono);
-            gtk_box_append(fila, GTK_WIDGET(textos));
+            gtk_center_box_set_start_widget(fila, icono);
+            gtk_center_box_set_center_widget(fila, GTK_WIDGET(textos));
             gtk_button_set_child(boton, GTK_WIDGET(fila));
             gtk_widget_add_css_class(GTK_WIDGET(boton), "accionHistorial");
         };
