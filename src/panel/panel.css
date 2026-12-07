@@ -256,31 +256,36 @@ popover.panelHistorial button:focus-visible {
     box-shadow: 0 0 0 1px #242424;
 }
 
+popover.panelHistorial > contents {
+    background: #1b1821;
+    color: #efdfee;
+}
+
 popover.panelHistorial .filaHistorial {
-    padding: 10px 12px;
-    border-radius: 14px;
-    background: #363636;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: #28232f;
 }
 
 popover.panelHistorial .tituloHistorial {
     font-weight: 700;
-    color: #fafafa;
+    color: #efdfee;
 }
 
 popover.panelHistorial .detalleHistorial {
     font-size: 12px;
-    color: #c4c4c4;
+    color: #c8bccd;
 }
 
 popover.panelHistorial .mensajeHistorial {
     font-size: 14px;
     font-weight: 400;
-    color: #dedede;
+    color: #ded5e2;
 }
 
 popover.panelHistorial .historialVacio {
     padding: 18px 8px;
-    color: #bdbdbd;
+    color: #c8bccd;
 }
 
 popover.panelHistorial button {
@@ -289,10 +294,10 @@ popover.panelHistorial button {
     border: 0;
     border-radius: 16px;
     box-shadow: none;
-    background: #404040;
+    background: #40324f;
     color: #ededed;
 }
 
 popover.panelHistorial button:hover {
-    background: #303030;
+    background: #35293f;
 }
