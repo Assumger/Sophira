@@ -335,6 +335,7 @@ GtkWidget* crearBoton(const Servicio& servicio)
     auto* etiquetaEstado = GTK_LABEL(gtk_label_new(nullptr));
     gtk_label_set_xalign(etiquetaEstado, 0);
     gtk_label_set_ellipsize(etiquetaEstado, PANGO_ELLIPSIZE_END);
+    gtk_label_set_width_chars(etiquetaEstado, 10);
     gtk_label_set_max_width_chars(etiquetaEstado, 10);
     gtk_widget_add_css_class(GTK_WIDGET(etiquetaEstado), "estadoConexion");
 
