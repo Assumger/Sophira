@@ -331,3 +331,53 @@ popover.panelHistorial .contadorGrupo {
     font-size: 12px;
     font-weight: 600;
 }
+popover.panelHistorial > contents {
+    min-width: 350px;
+    background-color: #19171e;
+}
+
+popover.panelHistorial expander-widget.grupoHistorial {
+    padding: 5px;
+    border: 1px solid #37323e;
+    border-radius: 19px;
+    background-color: #25222a;
+}
+
+popover.panelHistorial expander-widget.grupoHistorial > box > title {
+    min-height: 38px;
+    margin: 0;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 13px;
+    background-color: transparent;
+    box-shadow: none;
+}
+
+popover.panelHistorial expander-widget.grupoHistorial > box > title:hover {
+    background-color: #1e1b23;
+}
+
+popover.panelHistorial expander-widget.grupoHistorial:focus-visible > box > title,
+popover.panelHistorial expander-widget.grupoHistorial > box > title:focus-visible {
+    outline: 2px solid #cfbde0;
+    outline-offset: -2px;
+}
+
+popover.panelHistorial .grupoHistorial .contadorGrupo {
+    min-width: 16px;
+    min-height: 0;
+    margin: 8px 0;
+    padding: 0 4px;
+    border-radius: 12px;
+    background-color: #39333f;
+    color: #e1d4e7;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+popover.panelHistorial .grupoHistorial .filaHistorial {
+    margin: 0 4px 3px;
+    padding: 9px 12px;
+    border-radius: 13px;
+    background-color: #1b191f;
+}
