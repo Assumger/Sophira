@@ -156,7 +156,7 @@ popover.panel-nyanix scale highlight {
     box-shadow: none;
 }
 popover.panel-nyanix .tarjetaAjustes {
-    --fondoPanel: #343434;
+    --fondoPanel: #211e28;
     background-color: var(--fondoPanel);
     border-radius: 18px;
     padding: 14px 16px;
@@ -164,11 +164,11 @@ popover.panel-nyanix .tarjetaAjustes {
 
 popover.panel-nyanix .tarjetaAjustes scale trough {
     min-width: 155px;
-    background-color: #505050;
+    background-color: #40394b;
 }
 
 popover.panel-nyanix scale highlight {
-    background: #ababab;
+    background: #cbb8ee;
 }
 popover.panel-nyanix scale slider {
     min-width: 4px;
@@ -178,12 +178,12 @@ popover.panel-nyanix scale slider {
     border-radius: 2px;
     /* Dejo aire a los lados para distinguir dónde termina el nivel. */
     box-shadow: 0 0 0 5px var(--fondoPanel);
-    background: #f0f0f0;
+    background: #e8dcf5;
     transition: background-color 120ms ease-out;
 }
 
 popover.panel-nyanix scale:hover slider {
-    background-color: #d0d0d0;
+    background-color: #d6c3eb;
 }
 popover.panel-nyanix button.radio {
     min-width: 64px;
