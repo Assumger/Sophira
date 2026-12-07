@@ -119,3 +119,55 @@ window.indicadorNivel {
 .indicadorNivel label {
     font: 600 12px Inter, sans-serif;
 }
+window.lanzador {
+    background: transparent;
+    box-shadow: none;
+}
+
+.lanzador .cuerpoLanzador {
+    padding: 14px;
+    border-radius: 22px;
+    background: #292929;
+    color: #ededed;
+    font: 600 14px Inter, sans-serif;
+}
+
+.lanzador entry {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 13px;
+    background: #191919;
+    color: #fafafa;
+    caret-color: #fafafa;
+}
+
+.lanzador entry:focus-within {
+    outline: 2px solid #aaa;
+    outline-offset: -2px;
+}
+
+.lanzador listview {
+    background: transparent;
+    color: #dedede;
+}
+
+.lanzador listview row {
+    min-height: 34px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 10px;
+}
+
+.lanzador listview row:hover {
+    background: #202020;
+}
+
+.lanzador listview row:selected {
+    background: #494949;
+    color: #fff;
+}
+
+.lanzador listview row:selected:hover {
+    background: #404040;
+}

@@ -8,6 +8,7 @@
 #include "espacios.hpp"
 #include "bateria.hpp"
 #include "volumen.hpp"
+#include "lanzador.hpp"
 
 static void mostrarIndicadorNivel(GtkApplication* app, bool brillo, const Nivel& estado)
 {
@@ -263,6 +264,7 @@ int main(int argc, char* argv[])
     const GActionEntry acciones[] = {
         {"mostrarVolumen", alPedirIndicador},
         {"mostrarBrillo", alPedirIndicador},
+        {"abrirLanzador", abrirLanzador},
     };
 
     g_action_map_add_action_entries(G_ACTION_MAP(app), acciones,
