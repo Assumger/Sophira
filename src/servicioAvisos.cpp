@@ -284,7 +284,7 @@ struct PanelHistorial {
                 if (entrada.icono)
                     gtk_image_set_from_gicon(grupo.icono, entrada.icono.get());
                 else
-                    gtk_image_set_from_icon_name(grupo.icono, "dialog-information-symbolic");
+                    gtk_image_set_from_icon_name(grupo.icono, "preferences-system-notifications-symbolic");
             }
 
             ++grupo.cantidad;
