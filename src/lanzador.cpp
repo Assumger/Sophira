@@ -53,6 +53,12 @@ void actualizarBusqueda(GtkEditable*, Lanzador* lanzador)
     gtk_filter_changed(GTK_FILTER(lanzador->filtro), GTK_FILTER_CHANGE_DIFFERENT);
 
     guint cantidad = g_list_model_get_n_items(G_LIST_MODEL(lanzador->seleccion));
+    auto* desplazamiento = GTK_SCROLLED_WINDOW(
+        gtk_widget_get_ancestor(GTK_WIDGET(lanzador->lista), GTK_TYPE_SCROLLED_WINDOW));
+
+    const int filasVisibles = static_cast<int>(MIN(cantidad, 10u));
+    gtk_scrolled_window_set_min_content_height(desplazamiento, filasVisibles * 34);
+    gtk_widget_set_visible(GTK_WIDGET(desplazamiento), cantidad > 0);
     gtk_label_set_text(lanzador->mensaje, "Sin coincidencias");
     gtk_widget_set_visible(GTK_WIDGET(lanzador->mensaje), cantidad == 0);
 
