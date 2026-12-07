@@ -18,14 +18,12 @@ gboolean recargarEstilo(gpointer datos)
     return G_SOURCE_CONTINUE;
 }
 
-void volverAlCalendario(GtkWidget* panel, gpointer datos)
+void mostrarFechaActual(GtkWidget* panel, gpointer datos)
 {
     recargarEstilo(panel);
-    auto* paginas = GTK_STACK(datos);
-    auto* calendario = gtk_stack_get_child_by_name(paginas, "calendario");
+    auto* calendario = GTK_CALENDAR(datos);
     g_autoptr(GDateTime) hoy = g_date_time_new_now_local();
-    gtk_calendar_set_date(GTK_CALENDAR(calendario), hoy);
-    gtk_stack_set_visible_child(paginas, calendario);
+    gtk_calendar_set_date(calendario, hoy);
 }
 
 void cargarEstilo(GdkDisplay* pantalla)
@@ -59,19 +57,23 @@ GtkWidget* crearMenuReloj(GtkWidget* reloj)
     g_object_set_data_full(G_OBJECT(panel), "senalRecarga", GUINT_TO_POINTER(senal),
         [](gpointer dato) { g_source_remove(GPOINTER_TO_UINT(dato)); });
 
-    auto* paginas = GTK_STACK(gtk_stack_new());
-    gtk_stack_add_titled(paginas, gtk_calendar_new(), "calendario", "Calendario");
-    gtk_stack_add_titled(paginas, crearPaginaConexiones(), "conexiones", "Conexiones");
-    gtk_stack_add_titled(paginas, crearPaginaAjustes(), "ajustes", "Audio y pantalla");
-    gtk_widget_set_hexpand(GTK_WIDGET(paginas), true);
+    auto* controles = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 12));
+    gtk_widget_set_valign(GTK_WIDGET(controles), GTK_ALIGN_START);
+    gtk_widget_set_size_request(GTK_WIDGET(controles), 248, -1);
 
-    auto* lateral = gtk_stack_sidebar_new();
-    gtk_stack_sidebar_set_stack(GTK_STACK_SIDEBAR(lateral), paginas);
-    auto* cuerpo = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14);
-    gtk_box_append(GTK_BOX(cuerpo), lateral);
-    gtk_box_append(GTK_BOX(cuerpo), GTK_WIDGET(paginas));
-    gtk_popover_set_child(GTK_POPOVER(panel), cuerpo);
-    g_signal_connect(panel, "show", G_CALLBACK(volverAlCalendario), paginas);
+    auto* conexiones = crearPaginaConexiones();
+    gtk_widget_set_halign(conexiones, GTK_ALIGN_START);
+    gtk_box_append(controles, conexiones);
+    gtk_box_append(controles, crearPaginaAjustes());
+
+    auto* calendario = gtk_calendar_new();
+    gtk_widget_set_valign(calendario, GTK_ALIGN_START);
+
+    auto* cuerpo = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14));
+    gtk_box_append(cuerpo, GTK_WIDGET(controles));
+    gtk_box_append(cuerpo, calendario);
+    gtk_popover_set_child(GTK_POPOVER(panel), GTK_WIDGET(cuerpo));
+    g_signal_connect(panel, "show", G_CALLBACK(mostrarFechaActual), calendario);
     return boton;
 }
 
