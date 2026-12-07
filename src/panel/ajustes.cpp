@@ -51,8 +51,8 @@ std::optional<Nivel> leerBrillo(const char* texto)
     return Nivel{static_cast<int>(nivel)};
 }
 
-constexpr Ajuste pantalla{"Brillo", 1, brillo, leerBrillo};
-constexpr Ajuste audio{"Volumen", 0, volumen, leerVolumen};
+constexpr Ajuste pantalla{"Brillo", "display-brightness-symbolic", 1, brillo, leerBrillo};
+constexpr Ajuste audio{"Volumen", "audio-volume-medium-symbolic", 0, volumen, leerVolumen};
 
 } // namespace
 std::optional<Nivel> consultarNivelActual(bool brillo, GError** error)

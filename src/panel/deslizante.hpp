@@ -10,6 +10,7 @@ struct Nivel {
 
 struct Ajuste {
     const char* titulo;
+    const char* nombreIcono;
     int minimo;
     GSubprocess* (*ejecutar)(GSubprocessLauncher*, const char* porcentaje, GError**);
     std::optional<Nivel> (*interpretar)(const char*);

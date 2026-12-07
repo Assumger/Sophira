@@ -120,7 +120,11 @@ void consultar(GtkWidget* caja, gpointer)
 GtkWidget* crearDeslizante(const Ajuste& ajuste)
 {
     auto* caja = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
-    auto* fila = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+    auto* fila = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    auto* icono = gtk_image_new_from_icon_name(ajuste.nombreIcono);
+    gtk_image_set_pixel_size(GTK_IMAGE(icono), 16);
+    gtk_box_append(GTK_BOX(fila), icono);
+
     auto* titulo = gtk_label_new(ajuste.titulo);
     gtk_widget_set_hexpand(titulo, true);
     gtk_label_set_xalign(GTK_LABEL(titulo), 0);
