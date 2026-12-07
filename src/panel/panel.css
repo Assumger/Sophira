@@ -441,3 +441,22 @@ popover.panel-nyanix button.radio.encendido {
 popover.panel-nyanix button.radio.encendido:hover {
     background-color: #392e42;
 }
+popover.panel-nyanix button.botonCaptura {
+    min-width: 68px;
+    min-height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: #302a38;
+    color: #e2d7eb;
+    box-shadow: none;
+}
+
+popover.panel-nyanix button.botonCaptura:hover {
+    background: #25212c;
+}
+
+popover.panel-nyanix button.botonCaptura:focus-visible {
+    outline: 2px solid #cbb8ee;
+    outline-offset: -2px;
+}

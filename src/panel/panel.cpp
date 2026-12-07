@@ -65,6 +65,24 @@ GtkWidget* crearMenuReloj(GtkWidget* reloj)
     //gtk_widget_set_halign(conexiones, GTK_ALIGN_START);
     gtk_box_append(controles, conexiones);
     gtk_box_append(controles, crearPaginaAjustes());
+    auto* captura = gtk_button_new_from_icon_name("camera-photo-symbolic");
+    gtk_widget_set_halign(captura, GTK_ALIGN_END);
+    gtk_widget_add_css_class(captura, "botonCaptura");
+    gtk_widget_set_tooltip_text(captura, "Tomar captura de pantalla");
+    gtk_accessible_update_property(GTK_ACCESSIBLE(captura),
+        GTK_ACCESSIBLE_PROPERTY_LABEL, "Tomar captura de pantalla", -1);
+
+    g_signal_connect(captura, "clicked", G_CALLBACK(+[](GtkButton*, gpointer datos) {
+        auto* panel = GTK_POPOVER(datos);
+        gtk_popover_popdown(panel);
+        gdk_display_sync(gtk_widget_get_display(GTK_WIDGET(panel)));
+
+        g_autoptr(GError) error = nullptr;
+        if (!g_spawn_command_line_async("niri msg action screenshot", &error))
+            g_warning("No pude abrir la captura de pantalla: %s", error->message);
+    }), panel);
+
+    gtk_box_append(controles, captura);
 
     auto* calendario = gtk_calendar_new();
     gtk_widget_set_valign(calendario, GTK_ALIGN_START);
