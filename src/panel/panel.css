@@ -87,8 +87,8 @@ popover.panel-nyanix calendar {
     padding: 10px;
     border: 0;
     border-radius: 18px;
-    background: #343434;
-    color: #ededed;
+    background: #211e28;
+    color: #eee9f3;
 }
 
 popover.panel-nyanix calendar > header {
@@ -105,12 +105,12 @@ popover.panel-nyanix calendar > header button {
 }
 
 popover.panel-nyanix calendar > header button:hover {
-    background-color: #292929;
+    background-color: #19161e;
 }
 
 popover.panel-nyanix calendar .day-name {
     font-size: 12px;
-    color: #c4c4c4;
+    color: #c8bfd3;
 }
 
 popover.panel-nyanix calendar .day-number {
@@ -122,17 +122,17 @@ popover.panel-nyanix calendar .day-number {
 }
 
 popover.panel-nyanix calendar .other-month {
-    color: #a4a4a4;
+    color: #a198ac;
 }
 
 popover.panel-nyanix calendar .today:not(:selected) {
-    background: radial-gradient(circle, transparent 14px, #dedede 14px,
-                                #dedede 15px, transparent 16px);
+    background: radial-gradient(circle, transparent 14px, #cbb8ee 14px,
+                                #cbb8ee 15px, transparent 16px);
 }
 
 popover.panel-nyanix calendar .day-number:selected {
-    background: radial-gradient(circle, #dedede 15px, transparent 16px);
-    color: #202020;
+    background: radial-gradient(circle, #cbb8ee 15px, transparent 16px);
+    color: #241c2e;
 }
 
 popover.panel-nyanix calendar .day-number:focus {
