@@ -123,6 +123,41 @@ GtkWidget* crearFilaHistorial(const EntradaHistorial& entrada)
     agregarTexto(entrada.mensaje, "mensajeHistorial");
     return fila;
 }
+struct GrupoHistorial {
+    GtkExpander* desplegable;
+    GtkImage* icono;
+    GtkLabel* contador;
+    GtkBox* avisos;
+    unsigned cantidad = 0;
+};
+
+GrupoHistorial crearGrupoHistorial(const std::string& aplicacion)
+{
+    auto* desplegable = GTK_EXPANDER(gtk_expander_new(nullptr));
+    gtk_widget_add_css_class(GTK_WIDGET(desplegable), "grupoHistorial");
+
+    auto* cabecera = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8));
+    auto* icono = GTK_IMAGE(gtk_image_new());
+    gtk_image_set_pixel_size(icono, 18);
+    gtk_box_append(cabecera, GTK_WIDGET(icono));
+
+    const char* nombre = aplicacion.empty() ? "Sin aplicación" : aplicacion.c_str();
+    auto* etiqueta = GTK_LABEL(gtk_label_new(nombre));
+    gtk_label_set_ellipsize(etiqueta, PANGO_ELLIPSIZE_END);
+    gtk_label_set_max_width_chars(etiqueta, 24);
+    gtk_widget_add_css_class(GTK_WIDGET(etiqueta), "nombreGrupo");
+    gtk_box_append(cabecera, GTK_WIDGET(etiqueta));
+
+    auto* contador = GTK_LABEL(gtk_label_new(nullptr));
+    gtk_widget_add_css_class(GTK_WIDGET(contador), "contadorGrupo");
+    gtk_box_append(cabecera, GTK_WIDGET(contador));
+    gtk_expander_set_label_widget(desplegable, GTK_WIDGET(cabecera));
+
+    auto* avisos = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 4));
+    gtk_expander_set_child(desplegable, GTK_WIDGET(avisos));
+
+    return {desplegable, icono, contador, avisos};
+}
 
 struct PanelHistorial {
     HistorialAvisos& historial;
@@ -131,6 +166,8 @@ struct PanelHistorial {
     GtkWidget* punto = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     GtkBox* lista = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 6));
     GtkWidget* vaciar = gtk_button_new_with_label("Vaciar historial");
+    GtkWidget* vacio = gtk_label_new("No hay notificaciones");
+    std::map<std::string, GrupoHistorial> grupos;
 
     explicit PanelHistorial(HistorialAvisos& historial) : historial(historial)
     {
@@ -173,6 +210,8 @@ struct PanelHistorial {
         gtk_scrolled_window_set_min_content_width(desplazamiento, 300);
         gtk_scrolled_window_set_max_content_height(desplazamiento, 320);
         gtk_scrolled_window_set_propagate_natural_height(desplazamiento, true);
+        gtk_widget_add_css_class(vacio, "historialVacio");
+        gtk_box_append(lista, vacio);
         gtk_scrolled_window_set_child(desplazamiento, GTK_WIDGET(lista));
         gtk_box_append(contenido, GTK_WIDGET(desplazamiento));
         gtk_popover_set_child(GTK_POPOVER(panel), GTK_WIDGET(contenido));
@@ -214,20 +253,56 @@ struct PanelHistorial {
 
         if (!historial.abierto)
             return;
+        const bool hayAvisos = !historial.entradas.empty();
+        gtk_widget_set_sensitive(vaciar, hayAvisos);
+        gtk_widget_set_visible(vacio, !hayAvisos);
 
-        while (auto* fila = gtk_widget_get_first_child(GTK_WIDGET(lista)))
-            gtk_box_remove(lista, fila);
-
-        gtk_widget_set_sensitive(vaciar, !historial.entradas.empty());
-        if (historial.entradas.empty()) {
-            auto* vacio = gtk_label_new("No hay notificaciones");
-            gtk_widget_add_css_class(vacio, "historialVacio");
-            gtk_box_append(lista, vacio);
-            return;
+        // Conservo cada cabecera para respetar los grupos que ya abrí.
+        for (auto& par : grupos) {
+            auto& grupo = par.second;
+            grupo.cantidad = 0;
+            while (auto* fila = gtk_widget_get_first_child(GTK_WIDGET(grupo.avisos)))
+                gtk_box_remove(grupo.avisos, fila);
         }
 
-        for (const auto& entrada : historial.entradas)
-            gtk_box_append(lista, crearFilaHistorial(entrada));
+        GtkWidget* anterior = vacio;
+        for (const auto& entrada : historial.entradas) {
+            auto [it, nuevo] = grupos.try_emplace(entrada.aplicacion);
+            auto& grupo = it->second;
+
+            if (nuevo) {
+                grupo = crearGrupoHistorial(entrada.aplicacion);
+                gtk_box_append(lista, GTK_WIDGET(grupo.desplegable));
+            }
+
+            if (grupo.cantidad == 0) {
+                auto* cabecera = GTK_WIDGET(grupo.desplegable);
+                if (gtk_widget_get_prev_sibling(cabecera) != anterior)
+                    gtk_box_reorder_child_after(lista, cabecera, anterior);
+                anterior = cabecera;
+
+                if (entrada.icono)
+                    gtk_image_set_from_gicon(grupo.icono, entrada.icono.get());
+                else
+                    gtk_image_set_from_icon_name(grupo.icono, "dialog-information-symbolic");
+            }
+
+            ++grupo.cantidad;
+            gtk_box_append(grupo.avisos, crearFilaHistorial(entrada));
+        }
+
+        for (auto it = grupos.begin(); it != grupos.end();) {
+            auto& grupo = it->second;
+            if (grupo.cantidad == 0) {
+                gtk_box_remove(lista, GTK_WIDGET(grupo.desplegable));
+                it = grupos.erase(it);
+            } else {
+                const auto cantidad = std::to_string(grupo.cantidad);
+                gtk_label_set_text(grupo.contador, cantidad.c_str());
+                ++it;
+            }
+        }
+
     }
 };
 

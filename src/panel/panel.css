@@ -301,3 +301,33 @@ popover.panelHistorial button {
 popover.panelHistorial button:hover {
     background: #35293f;
 }
+popover.panelHistorial .grupoHistorial > box > title {
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 12px;
+    background: #302936;
+    color: #efdfee;
+}
+
+popover.panelHistorial .grupoHistorial > box > title:hover {
+    background: #27212d;
+}
+
+popover.panelHistorial .grupoHistorial:focus-visible > box > title {
+    outline: 2px solid #d1b7e8;
+    outline-offset: -2px;
+}
+
+popover.panelHistorial .nombreGrupo {
+    font-weight: 700;
+}
+
+popover.panelHistorial .contadorGrupo {
+    min-width: 16px;
+    padding: 1px 5px;
+    border-radius: 9px;
+    background: #493b54;
+    color: #efdfee;
+    font-size: 12px;
+    font-weight: 600;
+}
