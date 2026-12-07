@@ -419,3 +419,25 @@ popover.panelHistorial .accionHistorial .detalleAccion {
     font-weight: 400;
     color: #c9bfce;
 }
+popover.panel-nyanix button.radio {
+    padding: 0 10px;
+}
+
+popover.panel-nyanix button.radio .nombreConexion {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+popover.panel-nyanix button.radio .estadoConexion {
+    font-size: 12px;
+    font-weight: 400;
+    color: #c9c1d0;
+}
+
+popover.panel-nyanix button.radio.encendido {
+    background-color: #463950;
+}
+
+popover.panel-nyanix button.radio.encendido:hover {
+    background-color: #392e42;
+}

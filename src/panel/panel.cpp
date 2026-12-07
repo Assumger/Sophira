@@ -62,7 +62,7 @@ GtkWidget* crearMenuReloj(GtkWidget* reloj)
     gtk_widget_set_size_request(GTK_WIDGET(controles), 248, -1);
 
     auto* conexiones = crearPaginaConexiones();
-    gtk_widget_set_halign(conexiones, GTK_ALIGN_START);
+    //gtk_widget_set_halign(conexiones, GTK_ALIGN_START);
     gtk_box_append(controles, conexiones);
     gtk_box_append(controles, crearPaginaAjustes());
 

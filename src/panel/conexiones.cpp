@@ -152,6 +152,8 @@ Estado leerEstado(const Servicio& servicio, GVariant* objetos)
 struct Radio {
     const Servicio& servicio;
     GtkWidget* boton;
+    GtkImage* imagen;
+    GtkLabel* etiquetaEstado;
     GDBusConnection* bus = nullptr;
     GCancellable* sesion = nullptr;
     guint vigilancia = 0;
@@ -166,7 +168,8 @@ void pintar(Radio* radio)
     auto* boton = radio->boton;
     const std::string recurso = std::string("/nyanix/shell/panel/") + radio->servicio.icono
                                 + (radio->estado.activo ? "-activo.svg" : "-apagado.svg");
-    auto* imagen = GTK_IMAGE(gtk_button_get_child(GTK_BUTTON(boton)));
+    auto* imagen = radio->imagen;
+    gtk_label_set_text(radio->etiquetaEstado, radio->detalle.c_str());
     const int dibujo = radio->estado.activo ? 2 : 1;
     if (GPOINTER_TO_INT(g_object_get_data(G_OBJECT(imagen), "dibujo")) != dibujo) {
         gtk_image_set_from_resource(imagen, recurso.c_str());
@@ -318,12 +321,32 @@ void pulsar(GtkButton*, gpointer datos)
 GtkWidget* crearBoton(const Servicio& servicio)
 {
     auto* boton = GTK_WIDGET(g_object_new(GTK_TYPE_BUTTON, "accessible-role", GTK_ACCESSIBLE_ROLE_SWITCH, nullptr));
-    auto* imagen = gtk_image_new();
-    gtk_image_set_pixel_size(GTK_IMAGE(imagen), 26);
-    gtk_button_set_child(GTK_BUTTON(boton), imagen);
+    auto* fila = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 7));
+    auto* imagen = GTK_IMAGE(gtk_image_new());
+    gtk_image_set_pixel_size(imagen, 20);
+
+    auto* textos = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 2));
+    gtk_widget_set_valign(GTK_WIDGET(textos), GTK_ALIGN_CENTER);
+
+    auto* titulo = GTK_LABEL(gtk_label_new(servicio.titulo));
+    gtk_label_set_xalign(titulo, 0);
+    gtk_widget_add_css_class(GTK_WIDGET(titulo), "nombreConexion");
+
+    auto* etiquetaEstado = GTK_LABEL(gtk_label_new(nullptr));
+    gtk_label_set_xalign(etiquetaEstado, 0);
+    gtk_label_set_ellipsize(etiquetaEstado, PANGO_ELLIPSIZE_END);
+    gtk_label_set_max_width_chars(etiquetaEstado, 10);
+    gtk_widget_add_css_class(GTK_WIDGET(etiquetaEstado), "estadoConexion");
+
+    gtk_box_append(textos, GTK_WIDGET(titulo));
+    gtk_box_append(textos, GTK_WIDGET(etiquetaEstado));
+    gtk_box_append(fila, GTK_WIDGET(imagen));
+    gtk_box_append(fila, GTK_WIDGET(textos));
+    gtk_button_set_child(GTK_BUTTON(boton), GTK_WIDGET(fila));
+
     gtk_accessible_update_property(GTK_ACCESSIBLE(boton), GTK_ACCESSIBLE_PROPERTY_LABEL, servicio.titulo, -1);
     gtk_widget_add_css_class(boton, "radio");
-    auto* radio = new Radio{servicio, boton};
+    auto* radio = new Radio{servicio, boton, imagen, etiquetaEstado};
     g_object_set_data_full(G_OBJECT(boton), "radio", radio, [](gpointer p) { delete static_cast<Radio*>(p); });
     radio->detalle = "Consultando…";
     pintar(radio);
@@ -345,8 +368,8 @@ GtkWidget* crearBoton(const Servicio& servicio)
 
 GtkWidget* crearPaginaConexiones()
 {
-    auto* caja = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
-    gtk_widget_set_halign(caja, GTK_ALIGN_CENTER);
+    auto* caja = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    gtk_box_set_homogeneous(GTK_BOX(caja), true);
     gtk_widget_set_valign(caja, GTK_ALIGN_CENTER);
     gtk_box_append(GTK_BOX(caja), crearBoton(wifi));
     gtk_box_append(GTK_BOX(caja), crearBoton(bluetooth));
