@@ -50,6 +50,7 @@ GIcon* copiarIconoHistorial(GIcon* icono)
 struct HistorialAvisos {
     std::list<EntradaHistorial> entradas;
     bool abierto = false;
+    bool noMolestar = false;
 
     void guardar(guint64 clave, const char* aplicacion, const char* titulo,
                  const char* mensaje, GIcon* icono, bool critica, bool transitorio)
@@ -161,6 +162,7 @@ GrupoHistorial crearGrupoHistorial(const std::string& aplicacion)
 
 struct PanelHistorial {
     HistorialAvisos& historial;
+    GtkLabel* totalAvisos = GTK_LABEL(gtk_label_new(nullptr));
     GtkWidget* boton = gtk_menu_button_new();
     GtkWidget* panel = gtk_popover_new();
     GtkWidget* punto = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
@@ -196,13 +198,43 @@ struct PanelHistorial {
         gtk_menu_button_set_popover(GTK_MENU_BUTTON(boton), panel);
 
         auto* contenido = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 12));
-        auto* cabecera = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12));
-        auto* titulo = gtk_label_new("Notificaciones");
-        gtk_label_set_xalign(GTK_LABEL(titulo), 0);
-        gtk_widget_set_hexpand(titulo, true);
-        gtk_widget_add_css_class(titulo, "tituloHistorial");
-        gtk_box_append(cabecera, titulo);
+        auto* cabecera = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8));
+        auto* silenciar = GTK_TOGGLE_BUTTON(gtk_toggle_button_new());
+
+        auto montarAccion = [](GtkButton* boton, const char* nombreIcono,
+                               GtkLabel* titulo, const char* detalle) {
+            auto* fila = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8));
+            auto* icono = gtk_image_new_from_icon_name(nombreIcono);
+            auto* textos = GTK_BOX(gtk_box_new(GTK_ORIENTATION_VERTICAL, 2));
+            auto* subtitulo = GTK_LABEL(gtk_label_new(detalle));
+
+            gtk_label_set_xalign(titulo, 0);
+            gtk_label_set_xalign(subtitulo, 0);
+            gtk_widget_add_css_class(GTK_WIDGET(titulo), "tituloAccion");
+            gtk_widget_add_css_class(GTK_WIDGET(subtitulo), "detalleAccion");
+            gtk_box_append(textos, GTK_WIDGET(titulo));
+            gtk_box_append(textos, GTK_WIDGET(subtitulo));
+            gtk_box_append(fila, icono);
+            gtk_box_append(fila, GTK_WIDGET(textos));
+            gtk_button_set_child(boton, GTK_WIDGET(fila));
+            gtk_widget_add_css_class(GTK_WIDGET(boton), "accionHistorial");
+        };
+
+        montarAccion(GTK_BUTTON(silenciar), "list-remove-symbolic",
+                     GTK_LABEL(gtk_label_new("No molestar")), "Silenciar avisos");
+        montarAccion(GTK_BUTTON(vaciar), "user-trash-symbolic",
+                     totalAvisos, "Vaciar todo");
+
+        gtk_widget_set_hexpand(GTK_WIDGET(silenciar), true);
+        gtk_widget_set_hexpand(vaciar, true);
+        gtk_box_append(cabecera, GTK_WIDGET(silenciar));
         gtk_box_append(cabecera, vaciar);
+
+        g_signal_connect(silenciar, "toggled", G_CALLBACK(+[](
+            GtkToggleButton* boton, gpointer datos) {
+            auto& historial = *static_cast<HistorialAvisos*>(datos);
+            historial.noMolestar = gtk_toggle_button_get_active(boton);
+        }), &historial);
         gtk_box_append(contenido, GTK_WIDGET(cabecera));
 
         auto* desplazamiento = GTK_SCROLLED_WINDOW(gtk_scrolled_window_new());
@@ -253,6 +285,10 @@ struct PanelHistorial {
 
         if (!historial.abierto)
             return;
+        const auto cantidad = historial.entradas.size();
+        const auto textoTotal = std::to_string(cantidad)
+            + (cantidad == 1 ? " aviso" : " avisos");
+        gtk_label_set_text(totalAvisos, textoTotal.c_str());
         const bool hayAvisos = !historial.entradas.empty();
         gtk_widget_set_sensitive(vaciar, hayAvisos);
         gtk_widget_set_visible(vacio, !hayAvisos);
@@ -331,16 +367,26 @@ struct Servicio {
         g_object_unref(interfaz);
     }
 };
+void retirarTarjeta(Aviso& aviso)
+{
+    if (!aviso.tarjeta)
+        return;
 
+    auto* ventana = aviso.servicio->ventana;
+    auto* tarjetas = GTK_BOX(gtk_window_get_child(ventana));
+    gtk_box_remove(tarjetas, aviso.tarjeta);
+    aviso.tarjeta = nullptr;
+
+    if (!gtk_widget_get_first_child(GTK_WIDGET(tarjetas)))
+        gtk_widget_set_visible(GTK_WIDGET(ventana), false);
+}
 void cerrar(Aviso& aviso, guint motivo)
 {
     auto& servicio = *aviso.servicio;
     const guint id = aviso.id;
     g_clear_handle_id(&aviso.temporizador, g_source_remove);
-    gtk_box_remove(GTK_BOX(gtk_window_get_child(servicio.ventana)), aviso.tarjeta);
+    retirarTarjeta(aviso);
     servicio.activos.erase(id);
-    if (servicio.activos.empty())
-        gtk_widget_set_visible(GTK_WIDGET(servicio.ventana), false);
     nyanix_notifications_emit_notification_closed(servicio.interfaz, id, motivo);
 }
 GIcon* leerImagenAviso(GVariant* pistas)
@@ -423,8 +469,12 @@ gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
             }
         }
     }
-    if (nuevo) {
+    if (nuevo)
         aviso.claveHistorial = ++servicio->ultimaClaveHistorial;
+
+    if (servicio->historial.noMolestar) {
+        retirarTarjeta(aviso);
+    } else if (!aviso.tarjeta) {
         aviso.tarjeta = crearTarjetaAviso(titulo, cuerpo, aplicacion, icono);
         auto* clic = gtk_gesture_click_new();
         gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(clic), GDK_BUTTON_PRIMARY);
@@ -455,10 +505,12 @@ gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
     g_log("historialAvisos", G_LOG_LEVEL_DEBUG, "Entradas: %zu, sin leer: %s",
           servicio->historial.entradas.size(),
           servicio->historial.haySinLeer() ? "sí" : "no");
-    if (critico)
-        gtk_widget_add_css_class(aviso.tarjeta, "critica");
-    else
-        gtk_widget_remove_css_class(aviso.tarjeta, "critica");
+    if (aviso.tarjeta) {
+        if (critico)
+            gtk_widget_add_css_class(aviso.tarjeta, "critica");
+        else
+            gtk_widget_remove_css_class(aviso.tarjeta, "critica");
+    }
 
     g_clear_handle_id(&aviso.temporizador, g_source_remove);
     if (duracion < 0)
@@ -470,7 +522,8 @@ gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
             cerrar(actual, 1); // Expiró.
         }, &aviso);
     }
-    gtk_window_present(servicio->ventana);
+    if (aviso.tarjeta)
+        gtk_window_present(servicio->ventana);
     nyanix_notifications_complete_notify(interfaz, llamada, aviso.id);
     return TRUE;
 }
