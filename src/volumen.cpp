@@ -29,8 +29,14 @@ void mostrarSalida(pa_context*, const pa_sink_info* salida, int fin, void* datos
         return;
 
     const double nivel = 100.0 * pa_cvolume_avg(&salida->volume) / PA_VOLUME_NORM;
-    g_autofree char* texto = g_strdup_printf("Vol %.0f%%", nivel);
+    g_autofree char* texto = g_strdup_printf("%.0f%%", nivel);
     gtk_label_set_text(audio->etiqueta, salida->mute ? "Silencio" : texto);
+
+    auto* etiqueta = GTK_WIDGET(audio->etiqueta);
+    if (salida->mute)
+        gtk_widget_add_css_class(etiqueta, "silenciado");
+    else
+        gtk_widget_remove_css_class(etiqueta, "silenciado");
     gtk_widget_set_tooltip_text(GTK_WIDGET(audio->etiqueta), salida->description);
     gtk_widget_set_visible(GTK_WIDGET(audio->etiqueta), true);
 }
@@ -120,6 +126,7 @@ void cerrar(gpointer datos)
 GtkWidget* crearIndicadorVolumen()
 {
     auto* etiqueta = gtk_label_new(nullptr);
+    gtk_widget_add_css_class(etiqueta, "volumenBarra");
     gtk_widget_set_visible(etiqueta, false);
     auto* audio = new Audio{GTK_LABEL(etiqueta), pa_glib_mainloop_new(nullptr)};
     g_object_set_data_full(G_OBJECT(etiqueta), "conexion-audio", audio, cerrar);
