@@ -1,8 +1,14 @@
 window.barra {
-            background-color: #161616;
-            color: #ededed;
-        }
+    background: transparent;
+    box-shadow: none;
+    color: #ededed;
+}
 
+.barra .espacios {
+    padding: 3px 6px;
+    border-radius: 20px;
+    background: #1e1b26;
+}
         .barra label {
             font-family: Inter, sans-serif;
             font-size: 13px;
@@ -170,4 +176,13 @@ window.lanzador {
 
 .lanzador listview row:selected:hover {
     background: #404040;
+}
+.barra .indicadoresBarra {
+    background-color: #1e1b26;
+    color: #eee9f3;
+    border-radius: 20px;
+}
+
+.barra .indicadoresBarra label {
+    padding: 3px 7px;
 }

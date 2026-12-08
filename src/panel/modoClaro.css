@@ -1,4 +1,13 @@
-window.barra,
+window.barra {
+    background: transparent;
+    box-shadow: none;
+    color: #292431;
+}
+
+.barra .espacios {
+    background: #e4deeb;
+}
+
 popover.panel-nyanix > contents,
 .lanzador .cuerpoLanzador,
 .indicadorNivel .capsulaNivel {
@@ -162,4 +171,8 @@ menubutton > button:focus-visible,
 .lanzador entry:focus-within {
     outline: 2px solid #70508f;
     outline-offset: -2px;
+}
+.barra .indicadoresBarra {
+    background-color: #e4deeb;
+    color: #30293b;
 }

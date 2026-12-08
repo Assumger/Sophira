@@ -141,38 +141,52 @@ static void alPedirIndicador(GSimpleAction* accion, GVariant*, gpointer datos)
     const char* nombre = g_action_get_name(G_ACTION(accion));
     solicitarIndicador(GTK_APPLICATION(datos), g_str_equal(nombre, "mostrarBrillo"));
 }
+static void mostrarModulo(GtkApplication* app, GtkWidget* contenido, GtkAlign posicion)
+{
+    auto* ventana = GTK_WINDOW(gtk_application_window_new(app));
+    gtk_window_set_decorated(ventana, false);
+    gtk_window_set_default_size(ventana, 1, 1);
+    gtk_widget_add_css_class(GTK_WIDGET(ventana), "barra");
+
+    gtk_layer_init_for_window(ventana);
+    gtk_layer_set_namespace(ventana, "nyanixShell");
+    gtk_layer_set_layer(ventana, GTK_LAYER_SHELL_LAYER_TOP);
+    gtk_layer_set_keyboard_mode(ventana, GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
+    gtk_layer_set_anchor(ventana, GTK_LAYER_SHELL_EDGE_TOP, true);
+    gtk_layer_set_margin(ventana, GTK_LAYER_SHELL_EDGE_TOP, 1);
+
+    if (posicion == GTK_ALIGN_CENTER) {
+        gtk_layer_set_margin(ventana, GTK_LAYER_SHELL_EDGE_BOTTOM, 1);
+        gtk_layer_auto_exclusive_zone_enable(ventana);
+    } else {
+        const auto borde = posicion == GTK_ALIGN_START
+            ? GTK_LAYER_SHELL_EDGE_LEFT : GTK_LAYER_SHELL_EDGE_RIGHT;
+        gtk_layer_set_anchor(ventana, borde, true);
+        gtk_layer_set_margin(ventana, borde, 12);
+        gtk_layer_set_exclusive_zone(ventana, -1);
+    }
+
+    gtk_widget_set_size_request(contenido, -1, 34);
+    gtk_window_set_child(ventana, contenido);
+    gtk_window_present(ventana);
+}
+
 static void abrirBarra(GtkApplication* app, GtkWidget* botonHistorial)
 {
-    auto* barra = GTK_WINDOW(gtk_application_window_new(app));
+    mostrarModulo(app, crearIndicadorEspacio(), GTK_ALIGN_START);
+    mostrarModulo(app, crearMenuReloj(crearReloj()), GTK_ALIGN_CENTER);
 
-    gtk_layer_init_for_window(barra);
-    gtk_layer_set_namespace(barra, "nyanixShell");
-    gtk_layer_set_layer(barra, GTK_LAYER_SHELL_LAYER_TOP);
-    gtk_layer_set_keyboard_mode(barra, GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
-    gtk_layer_set_anchor(barra, GTK_LAYER_SHELL_EDGE_TOP, true);
-    gtk_layer_set_anchor(barra, GTK_LAYER_SHELL_EDGE_LEFT, true);
-    gtk_layer_set_anchor(barra, GTK_LAYER_SHELL_EDGE_RIGHT, true);
+    auto* indicadores = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+    gtk_widget_add_css_class(indicadores, "indicadoresBarra");
+    gtk_box_append(GTK_BOX(indicadores), crearIndicadorVolumen());
+    gtk_box_append(GTK_BOX(indicadores), crearIndicadorBateria());
 
-    // dejo que niri reserve lo que mida la barra
-    gtk_layer_auto_exclusive_zone_enable(barra);
-
-    gtk_widget_add_css_class(GTK_WIDGET(barra), "barra");
-    auto* contenido = GTK_CENTER_BOX(gtk_center_box_new());
-    auto* espacio = crearIndicadorEspacio();
-    auto* reloj = crearMenuReloj(crearReloj());
-
-    gtk_center_box_set_start_widget(contenido, espacio);
-    gtk_center_box_set_center_widget(contenido, reloj);
-
-    auto* derecha = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    auto* derecha = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    gtk_box_append(GTK_BOX(derecha), indicadores);
     if (botonHistorial)
         gtk_box_append(GTK_BOX(derecha), botonHistorial);
-    gtk_box_append(GTK_BOX(derecha), crearIndicadorVolumen());
-    gtk_box_append(GTK_BOX(derecha), crearIndicadorBateria());
-    gtk_center_box_set_end_widget(contenido, derecha);
-    
-    gtk_window_set_child(barra, GTK_WIDGET(contenido));
-    gtk_window_present(barra);
+
+    mostrarModulo(app, derecha, GTK_ALIGN_END);
 }
 
 struct Opciones {
