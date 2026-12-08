@@ -166,7 +166,7 @@ static void mostrarModulo(GtkApplication* app, GtkWidget* contenido, GtkAlign po
         gtk_layer_set_exclusive_zone(ventana, -1);
     }
 
-    gtk_widget_set_size_request(contenido, -1, 34);
+    gtk_widget_set_size_request(contenido, -1, 28);
     gtk_window_set_child(ventana, contenido);
     gtk_window_present(ventana);
 }
