@@ -176,7 +176,7 @@ static void abrirBarra(GtkApplication* app, GtkWidget* botonHistorial)
     mostrarModulo(app, crearIndicadorEspacio(), GTK_ALIGN_START);
     mostrarModulo(app, crearMenuReloj(crearReloj()), GTK_ALIGN_CENTER);
 
-    auto* indicadores = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+    auto* indicadores = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_add_css_class(indicadores, "indicadoresBarra");
     gtk_box_append(GTK_BOX(indicadores), crearIndicadorVolumen());
     gtk_box_append(GTK_BOX(indicadores), crearIndicadorBateria());

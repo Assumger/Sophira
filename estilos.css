@@ -178,6 +178,7 @@ window.lanzador {
     background: #404040;
 }
 .barra .indicadoresBarra {
+    padding: 0 5px;
     background-color: #1e1b26;
     color: #eee9f3;
     border-radius: 20px;
@@ -187,7 +188,8 @@ window.lanzador {
     padding: 3px 7px;
 }
 .barra .indicadoresBarra label.volumenBarra {
-    padding: 3px 7px 3px 27px;
+    min-width: 3em;
+    padding: 3px 0px 3px 27px;
     background-image: -gtk-icontheme("audio-volume-medium-symbolic");
     background-repeat: no-repeat;
     background-position: 7px center;
