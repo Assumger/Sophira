@@ -444,7 +444,7 @@ popover.panel-nyanix button.radio.encendido {
 popover.panel-nyanix button.radio.encendido:hover {
     background-color: #392e42;
 }
-popover.panel-nyanix button.botonCaptura {
+popover.panel-nyanix button.accionPanel {
     min-width: 68px;
     min-height: 38px;
     padding: 0;
@@ -455,11 +455,19 @@ popover.panel-nyanix button.botonCaptura {
     box-shadow: none;
 }
 
-popover.panel-nyanix button.botonCaptura:hover {
+popover.panel-nyanix button.accionPanel:hover {
     background: #25212c;
 }
 
-popover.panel-nyanix button.botonCaptura:focus-visible {
+popover.panel-nyanix button.accionPanel:focus-visible {
     outline: 2px solid #cbb8ee;
     outline-offset: -2px;
+}
+popover.panel-nyanix button.accionPanel:checked {
+    background: #3f325c;
+    color: #eaddff;
+}
+
+popover.panel-nyanix button.accionPanel:checked:hover {
+    background: #352a4d;
 }

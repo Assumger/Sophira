@@ -50,7 +50,6 @@ GIcon* copiarIconoHistorial(GIcon* icono)
 struct HistorialAvisos {
     std::list<EntradaHistorial> entradas;
     bool abierto = false;
-    bool noMolestar = false;
 
     void guardar(guint64 clave, const char* aplicacion, const char* titulo,
                  const char* mensaje, GIcon* icono, bool critica, bool transitorio)
@@ -242,11 +241,7 @@ struct PanelHistorial {
         gtk_box_append(cabecera, GTK_WIDGET(silenciar));
         gtk_box_append(cabecera, vaciar);
 
-        g_signal_connect(silenciar, "toggled", G_CALLBACK(+[](
-            GtkToggleButton* boton, gpointer datos) {
-            auto& historial = *static_cast<HistorialAvisos*>(datos);
-            historial.noMolestar = gtk_toggle_button_get_active(boton);
-        }), &historial);
+        gtk_actionable_set_action_name(GTK_ACTIONABLE(silenciar), "app.noMolestar");
         gtk_box_append(contenido, GTK_WIDGET(cabecera));
 
         auto* desplazamiento = GTK_SCROLLED_WINDOW(gtk_scrolled_window_new());
@@ -484,7 +479,11 @@ gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
     if (nuevo)
         aviso.claveHistorial = ++servicio->ultimaClaveHistorial;
 
-    if (servicio->historial.noMolestar) {
+    auto* aplicacionShell = gtk_window_get_application(servicio->ventana);
+    g_autoptr(GVariant) noMolestar =
+        g_action_group_get_action_state(G_ACTION_GROUP(aplicacionShell), "noMolestar");
+
+    if (g_variant_get_boolean(noMolestar)) {
         retirarTarjeta(aviso);
     } else if (!aviso.tarjeta) {
         aviso.tarjeta = crearTarjetaAviso(titulo, cuerpo, aplicacion, icono);
@@ -597,7 +596,9 @@ bool iniciarServicioAvisos(GtkApplication* app, GError** error, GtkWidget** boto
         g_dbus_interface_skeleton_unexport(G_DBUS_INTERFACE_SKELETON(interfaz));
         return false;
     }
-
+    g_autoptr(GSimpleAction) noMolestar =
+        g_simple_action_new_stateful("noMolestar", nullptr, g_variant_new_boolean(false));
+    g_action_map_add_action(G_ACTION_MAP(app), G_ACTION(noMolestar));
     auto* ventana = crearVentanaAvisos(app);
     auto* servicio = new Servicio{NYANIX_NOTIFICATIONS(g_steal_pointer(&interfaz)), ventana, {}};
     if (botonHistorial) {

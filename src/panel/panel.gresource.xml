@@ -2,6 +2,7 @@
 <gresources>
   <gresource prefix="/nyanix/shell/panel">
     <file>panel.css</file>
+    <file>modoClaro.css</file>
     <file>wifi-activo.svg</file>
     <file>wifi-apagado.svg</file>
     <file>bluetooth-activo.svg</file>

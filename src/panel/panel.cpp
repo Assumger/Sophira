@@ -37,7 +37,63 @@ void cargarEstilo(GdkDisplay* pantalla)
         pantalla, GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
     g_object_set_data_full(G_OBJECT(pantalla), "nyanix-estilo-panel", css, g_object_unref);
 }
+void aplicarApariencia(GtkToggleButton* boton, GtkCssProvider* paleta)
+{
+    const bool claro = gtk_toggle_button_get_active(boton);
+    const char* accion = claro ? "Cambiar a modo oscuro" : "Cambiar a modo claro";
 
+    if (claro)
+        gtk_css_provider_load_from_resource(paleta, "/nyanix/shell/panel/modoClaro.css");
+    else
+        gtk_css_provider_load_from_string(paleta, "");
+
+    g_object_set(gtk_settings_get_default(), "gtk-interface-color-scheme",
+                 claro ? GTK_INTERFACE_COLOR_SCHEME_LIGHT : GTK_INTERFACE_COLOR_SCHEME_DARK,
+                 nullptr);
+
+    gtk_button_set_icon_name(GTK_BUTTON(boton),
+        claro ? "weather-clear-night-symbolic" : "display-brightness-symbolic");
+    gtk_widget_set_tooltip_text(GTK_WIDGET(boton), accion);
+    gtk_accessible_update_property(GTK_ACCESSIBLE(boton),
+        GTK_ACCESSIBLE_PROPERTY_LABEL, "Modo claro", -1);
+}
+
+GtkWidget* crearBotonApariencia()
+{
+    auto* boton = GTK_TOGGLE_BUTTON(gtk_toggle_button_new());
+    gtk_widget_add_css_class(GTK_WIDGET(boton), "accionPanel");
+
+    auto* paleta = gtk_css_provider_new();
+    gtk_style_context_add_provider_for_display(
+        gtk_widget_get_display(GTK_WIDGET(boton)), GTK_STYLE_PROVIDER(paleta),
+        GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 2);
+    g_object_set_data_full(G_OBJECT(boton), "paletaClara", paleta, g_object_unref);
+
+    g_autofree char* ruta = g_build_filename(
+        g_get_user_config_dir(), "nyanix", "apariencia", nullptr);
+    g_autofree char* guardado = nullptr;
+    g_file_get_contents(ruta, &guardado, nullptr, nullptr);
+    gtk_toggle_button_set_active(boton, g_strcmp0(guardado, "claro") == 0);
+    aplicarApariencia(boton, paleta);
+
+    g_signal_connect(boton, "toggled", G_CALLBACK(+[](
+        GtkToggleButton* boton, gpointer datos) {
+        aplicarApariencia(boton, GTK_CSS_PROVIDER(datos));
+
+        g_autofree char* carpeta = g_build_filename(
+            g_get_user_config_dir(), "nyanix", nullptr);
+        g_autofree char* archivo = g_build_filename(carpeta, "apariencia", nullptr);
+        const char* modo = gtk_toggle_button_get_active(boton) ? "claro" : "oscuro";
+        g_autoptr(GError) error = nullptr;
+
+        if (g_mkdir_with_parents(carpeta, 0700) != 0)
+            g_warning("No pude crear la carpeta de preferencias de Nyanix.");
+        else if (!g_file_set_contents(archivo, modo, -1, &error))
+            g_warning("No pude guardar la apariencia: %s", error->message);
+    }), paleta);
+
+    return GTK_WIDGET(boton);
+}
 } // namespace
 
 GtkWidget* crearMenuReloj(GtkWidget* reloj)
@@ -66,8 +122,7 @@ GtkWidget* crearMenuReloj(GtkWidget* reloj)
     gtk_box_append(controles, conexiones);
     gtk_box_append(controles, crearPaginaAjustes());
     auto* captura = gtk_button_new_from_icon_name("camera-photo-symbolic");
-    gtk_widget_set_halign(captura, GTK_ALIGN_END);
-    gtk_widget_add_css_class(captura, "botonCaptura");
+    gtk_widget_add_css_class(captura, "accionPanel");
     gtk_widget_set_tooltip_text(captura, "Tomar captura de pantalla");
     gtk_accessible_update_property(GTK_ACCESSIBLE(captura),
         GTK_ACCESSIBLE_PROPERTY_LABEL, "Tomar captura de pantalla", -1);
@@ -82,7 +137,21 @@ GtkWidget* crearMenuReloj(GtkWidget* reloj)
             g_warning("No pude abrir la captura de pantalla: %s", error->message);
     }), panel);
 
-    gtk_box_append(controles, captura);
+    auto* acciones = GTK_BOX(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8));
+    gtk_box_set_homogeneous(acciones, true);
+
+    auto* silenciar = gtk_toggle_button_new();
+    gtk_button_set_icon_name(GTK_BUTTON(silenciar), "list-remove-symbolic");
+    gtk_widget_add_css_class(silenciar, "accionPanel");
+    gtk_widget_set_tooltip_text(silenciar, "No molestar");
+    gtk_accessible_update_property(GTK_ACCESSIBLE(silenciar),
+        GTK_ACCESSIBLE_PROPERTY_LABEL, "No molestar", -1);
+    gtk_actionable_set_action_name(GTK_ACTIONABLE(silenciar), "app.noMolestar");
+
+    gtk_box_append(acciones, silenciar);
+    gtk_box_append(acciones, crearBotonApariencia());
+    gtk_box_append(acciones, captura);
+    gtk_box_append(controles, GTK_WIDGET(acciones));
 
     auto* calendario = gtk_calendar_new();
     gtk_widget_set_valign(calendario, GTK_ALIGN_START);

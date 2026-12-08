@@ -1,0 +1,165 @@
+window.barra,
+popover.panel-nyanix > contents,
+.lanzador .cuerpoLanzador,
+.indicadorNivel .capsulaNivel {
+    background: #f1edf5;
+    color: #292431;
+}
+
+menubutton.reloj-panel > button,
+menubutton.campanaAvisos > button,
+popover.panel-nyanix button.accionPanel,
+popover.panelHistorial button.accionHistorial {
+    background: #e4deeb;
+    color: #30293b;
+}
+
+menubutton.reloj-panel > button:hover,
+menubutton.campanaAvisos > button:hover,
+popover.panel-nyanix button.accionPanel:hover,
+popover.panelHistorial button.accionHistorial:hover,
+.barra .espacios button:hover {
+    background: #d8d0e1;
+}
+
+menubutton.reloj-panel > button:checked,
+menubutton.campanaAvisos > button:checked,
+popover.panel-nyanix button.accionPanel:checked,
+popover.panelHistorial button.accionHistorial:checked {
+    background: #d9c8f4;
+    color: #392b4b;
+}
+
+popover.panel-nyanix button.accionPanel:checked:hover,
+popover.panelHistorial button.accionHistorial:checked:hover {
+    background: #cdb9e9;
+}
+
+.barra .espacios .actual {
+    color: #3f325c;
+    box-shadow: inset 0 -2px #725596;
+}
+
+.puntoAvisos {
+    background: #69488e;
+    box-shadow: 0 0 0 1px #f1edf5;
+}
+
+popover.panel-nyanix calendar,
+popover.panel-nyanix .tarjetaAjustes,
+popover.panelHistorial expander-widget.grupoHistorial,
+.aviso .tarjeta {
+    --fondoPanel: #faf7fc;
+    background: var(--fondoPanel);
+    border-color: #d8d0df;
+    color: #292431;
+}
+
+popover.panel-nyanix calendar .day-name,
+popover.panel-nyanix calendar .other-month,
+popover.panelHistorial .detalleHistorial,
+popover.panelHistorial .historialVacio,
+popover.panelHistorial .detalleAccion {
+    color: #665e70;
+}
+
+popover.panel-nyanix calendar > header button:hover,
+popover.panelHistorial .grupoHistorial > box > title:hover,
+.aviso .tarjeta:hover {
+    background: #e9e3ee;
+}
+
+popover.panel-nyanix calendar .today:not(:selected) {
+    background: radial-gradient(circle, transparent 14px, #745699 14px,
+                                #745699 15px, transparent 16px);
+}
+
+popover.panel-nyanix calendar .day-number:selected {
+    background: radial-gradient(circle, #745699 15px, transparent 16px);
+    color: white;
+}
+
+popover.panel-nyanix .tarjetaAjustes scale trough,
+.indicadorNivel progressbar.vertical trough {
+    background: #ded7e5;
+}
+
+popover.panel-nyanix .tarjetaAjustes scale highlight,
+popover.panel-nyanix .tarjetaAjustes scale slider,
+.indicadorNivel progressbar.vertical progress {
+    background: #745699;
+}
+
+.indicadorNivel progressbar.vertical progress {
+    box-shadow: inset 0 3px #51386e, inset 0 5px #f1edf5;
+}
+
+.indicadorNivel image {
+    background: #ded1ee;
+    color: #362743;
+}
+
+/* Los SVG de conexión ya traen el trazo claro. */
+popover.panel-nyanix button.radio {
+    background: #514c59;
+    color: #fff;
+}
+
+popover.panel-nyanix button.radio:not(.encendido):hover {
+    background: #45404c;
+}
+
+popover.panel-nyanix button.radio.encendido {
+    background: #695280;
+    color: #fff;
+}
+
+popover.panel-nyanix button.radio.encendido:hover {
+    background: #59456e;
+}
+
+popover.panel-nyanix button.radio .estadoConexion {
+    color: #eee7f5;
+}
+
+popover.panelHistorial .grupoHistorial > box > title,
+popover.panelHistorial .nombreGrupo,
+popover.panelHistorial .tituloHistorial,
+popover.panelHistorial .mensajeHistorial,
+.aviso .titulo {
+    color: #302a38;
+}
+
+popover.panelHistorial .grupoHistorial .filaHistorial,
+popover.panelHistorial .grupoHistorial .contadorGrupo,
+.lanzador entry,
+.lanzador listview row:hover {
+    background: #eae5ef;
+    color: #302a38;
+}
+
+.lanzador entry { caret-color: #302a38; }
+.lanzador listview { color: #302a38; }
+
+.lanzador listview row:selected,
+.lanzador listview row:selected:hover {
+    background: #d9c8f4;
+    color: #32243f;
+}
+
+.aviso .tarjeta.critica,
+.aviso .tarjeta.critica:hover {
+    background: #4a375c;
+    color: #fff;
+}
+
+.aviso .tarjeta.critica .titulo { color: #fff; }
+
+popover.panel-nyanix button:focus-visible,
+popover.panelHistorial .grupoHistorial:focus-visible > box > title,
+popover.panel-nyanix calendar:focus-visible .day-number:focus,
+menubutton > button:focus-visible,
+.lanzador entry:focus-within {
+    outline: 2px solid #70508f;
+    outline-offset: -2px;
+}
