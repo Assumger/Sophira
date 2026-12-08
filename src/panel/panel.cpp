@@ -39,7 +39,7 @@ void cargarEstilo(GdkDisplay* pantalla)
 }
 void aplicarApariencia(GtkToggleButton* boton, GtkCssProvider* paleta)
 {
-    const bool claro = gtk_toggle_button_get_active(boton);
+    const bool claro = !gtk_toggle_button_get_active(boton);
     const char* accion = claro ? "Cambiar a modo oscuro" : "Cambiar a modo claro";
 
     if (claro)
@@ -52,10 +52,10 @@ void aplicarApariencia(GtkToggleButton* boton, GtkCssProvider* paleta)
                  nullptr);
 
     gtk_button_set_icon_name(GTK_BUTTON(boton),
-        claro ? "weather-clear-night-symbolic" : "display-brightness-symbolic");
+        claro ? "display-brightness-symbolic" : "weather-clear-night-symbolic");
     gtk_widget_set_tooltip_text(GTK_WIDGET(boton), accion);
     gtk_accessible_update_property(GTK_ACCESSIBLE(boton),
-        GTK_ACCESSIBLE_PROPERTY_LABEL, "Modo claro", -1);
+        GTK_ACCESSIBLE_PROPERTY_LABEL, "Modo oscuro", -1);
 }
 
 GtkWidget* crearBotonApariencia()
@@ -73,7 +73,7 @@ GtkWidget* crearBotonApariencia()
         g_get_user_config_dir(), "nyanix", "apariencia", nullptr);
     g_autofree char* guardado = nullptr;
     g_file_get_contents(ruta, &guardado, nullptr, nullptr);
-    gtk_toggle_button_set_active(boton, g_strcmp0(guardado, "claro") == 0);
+    gtk_toggle_button_set_active(boton, g_strcmp0(guardado, "claro") != 0);
     aplicarApariencia(boton, paleta);
 
     g_signal_connect(boton, "toggled", G_CALLBACK(+[](
@@ -83,7 +83,7 @@ GtkWidget* crearBotonApariencia()
         g_autofree char* carpeta = g_build_filename(
             g_get_user_config_dir(), "nyanix", nullptr);
         g_autofree char* archivo = g_build_filename(carpeta, "apariencia", nullptr);
-        const char* modo = gtk_toggle_button_get_active(boton) ? "claro" : "oscuro";
+        const char* modo = gtk_toggle_button_get_active(boton) ? "oscuro" : "claro";
         g_autoptr(GError) error = nullptr;
 
         if (g_mkdir_with_parents(carpeta, 0700) != 0)
