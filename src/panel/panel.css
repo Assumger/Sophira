@@ -4,7 +4,7 @@ menubutton.reloj-panel > button {
     padding: 0;
     margin: 0;
     border: 0;
-    border-radius: 99px;
+    border-radius: 7px;
     background: #40324f;
     color: #efdfee;
     box-shadow: none;
@@ -227,22 +227,22 @@ menubutton.campanaAvisos > button {
     min-height: 0;
     padding: 0 4px;
     border: 0;
-    border-radius: 20px;
+    border-radius: 7px;
     box-shadow: none;
-    background: #303030;
+    background: #221829;
     color: #ededed;
 }
 
 menubutton.campanaAvisos > button:hover {
-    background: #222222;
+    background: #171021;
 }
 
 menubutton.campanaAvisos > button:checked {
-    background: #484848;
+    background: #2f2536;
 }
 
 menubutton.campanaAvisos > button:checked:hover {
-    background: #393939;
+    background: #493751;
 }
 
 menubutton.campanaAvisos > button:focus-visible,
