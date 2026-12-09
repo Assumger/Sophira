@@ -4,6 +4,7 @@
 #include "servicioAvisos.hpp"
 #include "reloj.hpp"
 #include "panel/panel.hpp"
+#include "panel/conexiones.hpp"
 #include "panel/ajustes.hpp"
 #include "espacios.hpp"
 #include "bateria.hpp"
@@ -178,6 +179,7 @@ static void abrirBarra(GtkApplication* app, GtkWidget* botonHistorial)
 
     auto* indicadores = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
     gtk_widget_add_css_class(indicadores, "indicadoresBarra");
+    gtk_box_append(GTK_BOX(indicadores), crearIndicadorWifi());
     gtk_box_append(GTK_BOX(indicadores), crearIndicadorVolumen());
     gtk_box_append(GTK_BOX(indicadores), crearIndicadorBateria());
 

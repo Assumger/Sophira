@@ -364,7 +364,36 @@ GtkWidget* crearBoton(const Servicio& servicio)
     }), radio);
     return boton;
 }
+void actualizarIconoWifi(GDBusProxy* gestor, GtkImage* imagen)
+{
+    g_autoptr(GVariant) radio =
+        g_dbus_proxy_get_cached_property(gestor, "WirelessEnabled");
+    g_autoptr(GVariant) equipo =
+        g_dbus_proxy_get_cached_property(gestor, "WirelessHardwareEnabled");
+    g_autoptr(GVariant) tipo =
+        g_dbus_proxy_get_cached_property(gestor, "PrimaryConnectionType");
 
+    const char* icono = "network-wireless-disabled-symbolic";
+    const char* ayuda = "Wi-Fi no disponible";
+
+    if (radio && equipo) {
+        if (!g_variant_get_boolean(radio) || !g_variant_get_boolean(equipo)) {
+            ayuda = "Wi-Fi apagado";
+        } else if (tipo && g_str_equal(g_variant_get_string(tipo, nullptr),
+                                       "802-11-wireless")) {
+            icono = "network-wireless-symbolic";
+            ayuda = "Conexión principal por Wi-Fi";
+        } else {
+            icono = "network-wireless-offline-symbolic";
+            ayuda = "Wi-Fi encendido · fuera de la conexión principal";
+        }
+    }
+
+    gtk_image_set_from_icon_name(imagen, icono);
+    gtk_widget_set_tooltip_text(GTK_WIDGET(imagen), ayuda);
+    gtk_accessible_update_property(GTK_ACCESSIBLE(imagen),
+        GTK_ACCESSIBLE_PROPERTY_LABEL, ayuda, -1);
+}
 } // namespace
 
 GtkWidget* crearPaginaConexiones()
@@ -375,4 +404,36 @@ GtkWidget* crearPaginaConexiones()
     gtk_box_append(GTK_BOX(caja), crearBoton(wifi));
     gtk_box_append(GTK_BOX(caja), crearBoton(bluetooth));
     return caja;
+}
+GtkWidget* crearIndicadorWifi()
+{
+    auto* imagen = gtk_image_new_from_icon_name("network-wireless-disabled-symbolic");
+    gtk_image_set_pixel_size(GTK_IMAGE(imagen), 14);
+    gtk_widget_set_margin_start(imagen, 7);
+    gtk_widget_set_margin_end(imagen, 5);
+    gtk_widget_set_tooltip_text(imagen, "Consultando Wi-Fi…");
+
+    g_dbus_proxy_new_for_bus(
+        G_BUS_TYPE_SYSTEM, G_DBUS_PROXY_FLAGS_DO_NOT_AUTO_START, nullptr,
+        wifi.nombre, "/org/freedesktop/NetworkManager", wifi.interfaz, nullptr,
+        +[](GObject*, GAsyncResult* resultado, gpointer datos) {
+            g_autoptr(GtkImage) imagen = GTK_IMAGE(datos);
+            g_autoptr(GError) error = nullptr;
+            auto* gestor = g_dbus_proxy_new_for_bus_finish(resultado, &error);
+            if (!gestor) {
+                gtk_widget_set_tooltip_text(GTK_WIDGET(imagen), "Wi-Fi no disponible");
+                return;
+            }
+
+            g_object_set_data_full(G_OBJECT(imagen), "gestorWifi", gestor, g_object_unref);
+            g_signal_connect_object(gestor, "g-properties-changed",
+                G_CALLBACK(+[](GDBusProxy* gestor, GVariant*, const char* const*,
+                               GtkImage* imagen) {
+                    actualizarIconoWifi(gestor, imagen);
+                }), imagen, G_CONNECT_DEFAULT);
+
+            actualizarIconoWifi(gestor, imagen);
+        }, g_object_ref(imagen));
+
+    return imagen;
 }
