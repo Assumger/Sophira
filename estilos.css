@@ -30,10 +30,25 @@ window.barra {
     background: #282433;
     color: #eee9f3;
     box-shadow: none;
+    transition: min-width 140ms ease-out,
+                background-color 140ms ease-out,
+                color 140ms ease-out;
 }
 
 .barra .espacios button:hover {
     background: #332e41;
+}
+.barra .espacios .separadorVentana {
+    min-width: 1px;
+    margin: 6px 8px 6px 5px;
+    background-color: #494151;
+}
+
+.barra .espacios label.tituloVentana {
+    padding: 0 3px 0 0;
+    color: #c8bfd4;
+    font-size: 12px;
+    font-weight: 500;
 }
 
 .barra .espacios button.actual {

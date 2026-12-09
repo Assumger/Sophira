@@ -6,6 +6,8 @@
 #include <cstring>
 #include <vector>
 #include <string>
+#include <map>
+#include <utility>
 
 namespace {
 
@@ -19,7 +21,11 @@ struct Espacio {
 struct Escucha {
     GtkBox* grupo;
     std::vector<Espacio> espacios;
-    std::string salidaVisible;
+    std::map<gint64, GtkWidget*> botones;
+    GtkWidget* detalle;
+    GtkLabel* titulo;
+    std::map<gint64, std::string> ventanas;
+    gint64 ventanaActiva = -1;
     GCancellable* cancelar = g_cancellable_new();
     GSocketConnection* conexion = nullptr;
     GDataInputStream* entrada = nullptr;
@@ -42,6 +48,7 @@ void vaciar(GtkBox* grupo)
 void terminar(Escucha* escucha, const GError* error)
 {
     if (escucha->grupo) {
+        gtk_widget_set_visible(escucha->detalle, false);
         vaciar(escucha->grupo);
         gtk_box_append(escucha->grupo, gtk_label_new("—"));
         g_object_weak_unref(G_OBJECT(escucha->grupo), alCerrarGrupo, escucha);
@@ -111,44 +118,120 @@ GtkWidget* crearElemento(const Espacio& espacio)
     return boton;
 }
 
-void mostrarEnfocado(Escucha* escucha, gint64 id, bool reconstruir)
+void mostrarEnfocado(Escucha* escucha, gint64 id)
 {
-    auto& espacios = escucha->espacios;
+    const auto& espacios = escucha->espacios;
     auto actual = std::find_if(espacios.begin(), espacios.end(),
-                               [id](const Espacio& espacio) { return espacio.id == id; });
+        [id](const Espacio& espacio) { return espacio.id == id; });
+
     if (actual == espacios.end()) {
+        escucha->botones.clear();
         vaciar(escucha->grupo);
         gtk_box_append(escucha->grupo, gtk_label_new("—"));
-        for (auto& espacio : espacios)
-            espacio.widget = nullptr;
-        escucha->salidaVisible.clear();
         return;
     }
 
-    if (reconstruir || !actual->widget || escucha->salidaVisible != actual->salida) {
-        vaciar(escucha->grupo);
-        escucha->salidaVisible = actual->salida;
-        for (auto& espacio : espacios) {
-            espacio.widget = nullptr;
-            if (espacio.salida == actual->salida) {
-                espacio.widget = crearElemento(espacio);
-                gtk_box_append(escucha->grupo, espacio.widget);
-            }
-        }
-    }
+    // Retiro el marcador inicial cuando Niri ya conoce el espacio activo.
+    auto* primero = gtk_widget_get_first_child(GTK_WIDGET(escucha->grupo));
+    if (primero && GTK_IS_LABEL(primero))
+        gtk_box_remove(escucha->grupo, primero);
+
+    auto anteriores = std::move(escucha->botones);
+    escucha->botones.clear();
+    GtkWidget* anterior = nullptr;
 
     for (const auto& espacio : espacios) {
-        if (!espacio.widget)
+        if (espacio.salida != actual->salida)
             continue;
+
+        GtkWidget* boton;
+        auto encontrado = anteriores.find(espacio.id);
+        if (encontrado != anteriores.end()) {
+            boton = encontrado->second;
+            anteriores.erase(encontrado);
+            auto numero = std::to_string(espacio.indice);
+            if (numero != gtk_button_get_label(GTK_BUTTON(boton)))
+                gtk_button_set_label(GTK_BUTTON(boton), numero.c_str());
+        } else {
+            boton = crearElemento(espacio);
+            gtk_box_append(escucha->grupo, boton);
+        }
+
+        if (gtk_widget_get_prev_sibling(boton) != anterior)
+            gtk_box_reorder_child_after(escucha->grupo, boton, anterior);
+
         if (espacio.id == id)
-            gtk_widget_add_css_class(espacio.widget, "actual");
+            gtk_widget_add_css_class(boton, "actual");
         else
-            gtk_widget_remove_css_class(espacio.widget, "actual");
+            gtk_widget_remove_css_class(boton, "actual");
+
+        escucha->botones.emplace(espacio.id, boton);
+        anterior = boton;
     }
+
+    for (const auto& entrada : anteriores)
+        gtk_box_remove(escucha->grupo, entrada.second);
+}
+void guardarVentana(Escucha* escucha, JsonObject* ventana)
+{
+    const auto id = json_object_get_int_member(ventana, "id");
+    const char* aplicacion = json_object_get_string_member_with_default(
+        ventana, "app_id", "");
+    const char* titulo = json_object_get_string_member_with_default(
+        ventana, "title", "");
+
+    std::string texto = aplicacion ? aplicacion : "";
+    if (titulo && *titulo && texto != titulo) {
+        if (!texto.empty())
+            texto += " · ";
+        texto += titulo;
+    }
+
+    escucha->ventanas[id] = texto;
+    if (json_object_get_boolean_member(ventana, "is_focused"))
+        escucha->ventanaActiva = id;
+    else if (escucha->ventanaActiva == id)
+        escucha->ventanaActiva = -1;
 }
 
+void actualizarVentana(Escucha* escucha, JsonObject* evento)
+{
+    if (json_object_has_member(evento, "WindowsChanged")) {
+        auto* cambio = json_object_get_object_member(evento, "WindowsChanged");
+        auto* lista = json_object_get_array_member(cambio, "windows");
+        escucha->ventanas.clear();
+        escucha->ventanaActiva = -1;
+        for (guint i = 0; i < json_array_get_length(lista); ++i)
+            guardarVentana(escucha, json_array_get_object_element(lista, i));
+    } else if (json_object_has_member(evento, "WindowOpenedOrChanged")) {
+        auto* cambio = json_object_get_object_member(evento, "WindowOpenedOrChanged");
+        guardarVentana(escucha, json_object_get_object_member(cambio, "window"));
+    } else if (json_object_has_member(evento, "WindowFocusChanged")) {
+        auto* cambio = json_object_get_object_member(evento, "WindowFocusChanged");
+        auto* id = json_object_get_member(cambio, "id");
+        escucha->ventanaActiva = id && !JSON_NODE_HOLDS_NULL(id)
+            ? json_node_get_int(id) : -1;
+    } else if (json_object_has_member(evento, "WindowClosed")) {
+        auto* cambio = json_object_get_object_member(evento, "WindowClosed");
+        const auto id = json_object_get_int_member(cambio, "id");
+        escucha->ventanas.erase(id);
+        if (escucha->ventanaActiva == id)
+            escucha->ventanaActiva = -1;
+    } else {
+        return;
+    }
+
+    auto actual = escucha->ventanas.find(escucha->ventanaActiva);
+    const char* texto = actual == escucha->ventanas.end() ? "" : actual->second.c_str();
+    if (g_strcmp0(gtk_label_get_text(escucha->titulo), texto) != 0) {
+        gtk_label_set_text(escucha->titulo, texto);
+        gtk_widget_set_tooltip_text(GTK_WIDGET(escucha->titulo), *texto ? texto : nullptr);
+    }
+    gtk_widget_set_visible(escucha->detalle, *texto != '\0');
+}
 void aplicarEvento(Escucha* escucha, JsonObject* evento)
 {
+    actualizarVentana(escucha, evento);
     if (json_object_has_member(evento, "WorkspacesChanged")) {
         auto* cambio = json_object_get_object_member(evento, "WorkspacesChanged");
         auto* lista = json_object_get_array_member(cambio, "workspaces");
@@ -165,11 +248,11 @@ void aplicarEvento(Escucha* escucha, JsonObject* evento)
         }
         std::sort(escucha->espacios.begin(), escucha->espacios.end(),
                   [](const Espacio& a, const Espacio& b) { return a.indice < b.indice; });
-        mostrarEnfocado(escucha, enfocado, true);
+        mostrarEnfocado(escucha, enfocado);
     } else if (json_object_has_member(evento, "WorkspaceActivated")) {
         auto* cambio = json_object_get_object_member(evento, "WorkspaceActivated");
         if (json_object_get_boolean_member(cambio, "focused"))
-            mostrarEnfocado(escucha, json_object_get_int_member(cambio, "id"), false);
+            mostrarEnfocado(escucha, json_object_get_int_member(cambio, "id"));
     }
 }
 
@@ -238,12 +321,30 @@ void alConectar(GObject* origen, GAsyncResult* resultado, gpointer datos)
 
 GtkWidget* crearIndicadorEspacio()
 {
+    auto* modulo = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    gtk_widget_add_css_class(modulo, "espacios");
+
     auto* grupo = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-    gtk_widget_add_css_class(grupo, "espacios");
+    gtk_box_append(GTK_BOX(modulo), grupo);
     gtk_box_append(GTK_BOX(grupo), gtk_label_new("—"));
+
+    auto* detalle = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    auto* separador = gtk_separator_new(GTK_ORIENTATION_VERTICAL);
+    gtk_widget_add_css_class(separador, "separadorVentana");
+    gtk_box_append(GTK_BOX(detalle), separador);
+
+    auto* titulo = GTK_LABEL(gtk_label_new(""));
+    gtk_widget_add_css_class(GTK_WIDGET(titulo), "tituloVentana");
+    gtk_label_set_single_line_mode(titulo, true);
+    gtk_label_set_ellipsize(titulo, PANGO_ELLIPSIZE_END);
+    gtk_label_set_max_width_chars(titulo, 24);
+    gtk_box_append(GTK_BOX(detalle), GTK_WIDGET(titulo));
+    gtk_box_append(GTK_BOX(modulo), detalle);
+    gtk_widget_set_visible(detalle, false);
+
     const char* ruta = g_getenv("NIRI_SOCKET");
     if (!ruta || !*ruta)
-        return grupo;
+        return modulo;
 
     g_autoptr(GError) error = nullptr;
     auto* cola = g_thread_pool_new_full(enviarEnfoque, nullptr, g_free, 1, false, &error);
@@ -256,10 +357,12 @@ GtkWidget* crearIndicadorEspacio()
 
     auto* escucha = new Escucha{};
     escucha->grupo = GTK_BOX(grupo);
+    escucha->detalle = detalle;
+    escucha->titulo = titulo;
     g_object_weak_ref(G_OBJECT(grupo), alCerrarGrupo, escucha);
     g_autoptr(GSocketClient) cliente = g_socket_client_new();
     g_autoptr(GSocketAddress) direccion = g_unix_socket_address_new(ruta);
     g_socket_client_connect_async(cliente, G_SOCKET_CONNECTABLE(direccion), escucha->cancelar,
                                   alConectar, escucha);
-    return grupo;
+    return modulo;
 }
