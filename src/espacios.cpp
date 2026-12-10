@@ -1,6 +1,7 @@
 #include "espacios.hpp"
 
 #include <gio/gio.h>
+#include <gio/gdesktopappinfo.h>
 #include <json-glib/json-glib.h>
 #include <algorithm>
 #include <cstring>
@@ -172,6 +173,71 @@ void mostrarEnfocado(Escucha* escucha, gint64 id)
     for (const auto& entrada : anteriores)
         gtk_box_remove(escucha->grupo, entrada.second);
 }
+std::string nombreDeAplicacion(const char* id)
+{
+    if (!id || !*id)
+        return {};
+
+    static const auto nombres = [] {
+        std::map<std::string, std::string> resultado;
+        GList* aplicaciones = g_app_info_get_all();
+
+        for (auto* nodo = aplicaciones; nodo; nodo = nodo->next) {
+            auto* ficha = G_APP_INFO(nodo->data);
+            const char* nombre = g_app_info_get_display_name(ficha);
+            const char* identificador = g_app_info_get_id(ficha);
+            if (!nombre || !*nombre || !identificador)
+                continue;
+
+            g_autofree char* minusculas = g_ascii_strdown(identificador, -1);
+            std::string clave = minusculas;
+            if (clave.ends_with(".desktop"))
+                clave.resize(clave.size() - std::strlen(".desktop"));
+
+            resultado[clave] = nombre;
+            if (G_IS_DESKTOP_APP_INFO(ficha)) {
+                const char* clase = g_desktop_app_info_get_startup_wm_class(
+                    G_DESKTOP_APP_INFO(ficha));
+                if (clase && *clase) {
+                    g_autofree char* alias = g_ascii_strdown(clase, -1);
+                    resultado.try_emplace(alias, nombre);
+                }
+            }
+        }
+
+        g_list_free_full(aplicaciones, g_object_unref);
+        return resultado;
+    }();
+
+    g_autofree char* clave = g_ascii_strdown(id, -1);
+    auto encontrado = nombres.find(clave);
+    return encontrado == nombres.end() ? "" : encontrado->second;
+}
+
+std::string textoDeVentana(const char* id, const char* titulo)
+{
+    std::string nombre = nombreDeAplicacion(id);
+    std::string detalle = titulo ? titulo : "";
+
+    if (nombre.empty()) {
+        if (!detalle.empty())
+            return detalle;
+        return id ? id : "";
+    }
+
+    for (const char* separador : {" — ", " – ", " - "}) {
+        std::string sufijo = std::string(separador) + nombre;
+        if (detalle.ends_with(sufijo)) {
+            detalle.resize(detalle.size() - sufijo.size());
+            break;
+        }
+    }
+
+    if (detalle.empty() || g_ascii_strcasecmp(nombre.c_str(), detalle.c_str()) == 0)
+        return nombre;
+
+    return nombre + " · " + detalle;
+}
 void guardarVentana(Escucha* escucha, JsonObject* ventana)
 {
     const auto id = json_object_get_int_member(ventana, "id");
@@ -180,23 +246,7 @@ void guardarVentana(Escucha* escucha, JsonObject* ventana)
     const char* titulo = json_object_get_string_member_with_default(
         ventana, "title", "");
 
-    static const std::map<std::string, std::string> nombresVisibles = {
-        {"app.zen_browser.zen", "Zen"},
-        {"brave-origin", "Brave Origin"},
-        {"codium", "VSCodium"},
-    };
-
-    std::string texto = aplicacion ? aplicacion : "";
-    auto nombre = nombresVisibles.find(texto);
-    if (nombre != nombresVisibles.end())
-        texto = nombre->second;
-    if (titulo && *titulo && texto != titulo) {
-        if (!texto.empty())
-            texto += " · ";
-        texto += titulo;
-    }
-
-    escucha->ventanas[id] = texto;
+    escucha->ventanas[id] = textoDeVentana(aplicacion, titulo);
     if (json_object_get_boolean_member(ventana, "is_focused"))
         escucha->ventanaActiva = id;
     else if (escucha->ventanaActiva == id)
