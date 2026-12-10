@@ -180,7 +180,16 @@ void guardarVentana(Escucha* escucha, JsonObject* ventana)
     const char* titulo = json_object_get_string_member_with_default(
         ventana, "title", "");
 
+    static const std::map<std::string, std::string> nombresVisibles = {
+        {"app.zen_browser.zen", "Zen"},
+        {"brave-origin", "Brave Origin"},
+        {"codium", "VSCodium"},
+    };
+
     std::string texto = aplicacion ? aplicacion : "";
+    auto nombre = nombresVisibles.find(texto);
+    if (nombre != nombresVisibles.end())
+        texto = nombre->second;
     if (titulo && *titulo && texto != titulo) {
         if (!texto.empty())
             texto += " · ";
@@ -224,6 +233,13 @@ void actualizarVentana(Escucha* escucha, JsonObject* evento)
     auto actual = escucha->ventanas.find(escucha->ventanaActiva);
     const char* texto = actual == escucha->ventanas.end() ? "" : actual->second.c_str();
     if (g_strcmp0(gtk_label_get_text(escucha->titulo), texto) != 0) {
+        constexpr int limiteTitulo = 32;
+        const bool tituloLargo = g_utf8_strlen(texto, -1) > limiteTitulo;
+
+        gtk_label_set_ellipsize(escucha->titulo,
+            tituloLargo ? PANGO_ELLIPSIZE_END : PANGO_ELLIPSIZE_NONE);
+        gtk_label_set_width_chars(escucha->titulo, tituloLargo ? limiteTitulo : -1);
+        gtk_label_set_max_width_chars(escucha->titulo, tituloLargo ? limiteTitulo : -1);
         gtk_label_set_text(escucha->titulo, texto);
         gtk_widget_set_tooltip_text(GTK_WIDGET(escucha->titulo), *texto ? texto : nullptr);
     }
@@ -336,9 +352,6 @@ GtkWidget* crearIndicadorEspacio()
     auto* titulo = GTK_LABEL(gtk_label_new(""));
     gtk_widget_add_css_class(GTK_WIDGET(titulo), "tituloVentana");
     gtk_label_set_single_line_mode(titulo, true);
-    gtk_label_set_ellipsize(titulo, PANGO_ELLIPSIZE_END);
-    gtk_label_set_width_chars(titulo, 18);
-    gtk_label_set_max_width_chars(titulo, 24);
     gtk_label_set_xalign(titulo, 0.0f);
     gtk_box_append(GTK_BOX(detalle), GTK_WIDGET(titulo));
     gtk_box_append(GTK_BOX(modulo), detalle);
