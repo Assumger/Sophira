@@ -337,7 +337,9 @@ GtkWidget* crearIndicadorEspacio()
     gtk_widget_add_css_class(GTK_WIDGET(titulo), "tituloVentana");
     gtk_label_set_single_line_mode(titulo, true);
     gtk_label_set_ellipsize(titulo, PANGO_ELLIPSIZE_END);
+    gtk_label_set_width_chars(titulo, 18);
     gtk_label_set_max_width_chars(titulo, 24);
+    gtk_label_set_xalign(titulo, 0.0f);
     gtk_box_append(GTK_BOX(detalle), GTK_WIDGET(titulo));
     gtk_box_append(GTK_BOX(modulo), detalle);
     gtk_widget_set_visible(detalle, false);
