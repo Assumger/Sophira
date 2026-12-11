@@ -1,0 +1,107 @@
+input {
+  keyboard {
+    xkb {
+      layout "latam"
+    }
+  }
+}
+
+// decoración de ventanas
+prefer-no-csd
+
+layout {
+  gaps 0
+
+  focus-ring {
+    off
+  }
+
+  border {
+    off
+  }
+}
+window-rule {
+  match is-focused=false
+  opacity 0.88
+  background-effect {
+    blur true
+  }
+}
+spawn-at-startup "sophira"
+
+// fondo de pantalla
+spawn-sh-at-startup "exec swaybg -i \"$HOME/fondos_pantalla/50AE671D-D42C-46A2-AE2F-AB4B712BBF3B.png\" -m fill"
+
+animations {
+  on
+}
+
+
+cursor {
+  xcursor-theme "Bibata-Modern-Ice"
+  xcursor-size 24
+}
+
+binds {
+  // aplicaciones
+  Mod+T { spawn "kitty"; }
+  Mod+E { spawn "nautilus"; }
+  Mod+D repeat=false { spawn "gapplication" "action" "io.github.Assumger.Sophira" "abrirLanzador"; }
+  Mod+B { spawn "brave-origin"; }
+
+  // ventanas y espacios de trabajo
+  Mod+Q { close-window; }
+  Mod+Z { focus-column-left; }
+  Mod+X { focus-column-right; }
+  Mod+Up { focus-workspace-up; }
+  Mod+Down { focus-workspace-down; }
+  Mod+O { toggle-overview; }
+  Mod+F { maximize-column; }
+  Mod+Shift+E { quit; }
+
+  Mod+1 { focus-workspace 1; }
+  Mod+2 { focus-workspace 2; }
+  Mod+3 { focus-workspace 3; }
+  Mod+4 { focus-workspace 4; }
+  Mod+5 { focus-workspace 5; }
+  Mod+6 { focus-workspace 6; }
+  Mod+7 { focus-workspace 7; }
+  Mod+8 { focus-workspace 8; }
+  Mod+9 { focus-workspace 9; }
+
+  // mover la columna enfocada a otro espacio
+  Mod+Ctrl+1 { move-column-to-workspace 1; }
+  Mod+Ctrl+2 { move-column-to-workspace 2; }
+  Mod+Ctrl+3 { move-column-to-workspace 3; }
+  Mod+Ctrl+4 { move-column-to-workspace 4; }
+  Mod+Ctrl+5 { move-column-to-workspace 5; }
+  Mod+Ctrl+6 { move-column-to-workspace 6; }
+  Mod+Ctrl+7 { move-column-to-workspace 7; }
+  Mod+Ctrl+8 { move-column-to-workspace 8; }
+  Mod+Ctrl+9 { move-column-to-workspace 9; }
+
+  // bloquear la pantalla
+  Super+Alt+L allow-when-locked=true { spawn "swaylock"; }
+
+  // capturas de pantalla
+  Print { screenshot; }
+
+  // volumen
+  XF86AudioRaiseVolume allow-when-locked=true cooldown-ms=100 {
+    spawn-sh "wpctl set-volume --limit 1 @DEFAULT_AUDIO_SINK@ 5%+ && gapplication action io.github.Assumger.Sophira mostrarVolumen"
+  }
+  XF86AudioLowerVolume allow-when-locked=true cooldown-ms=100 {
+    spawn-sh "wpctl set-volume --limit 1 @DEFAULT_AUDIO_SINK@ 5%- && gapplication action io.github.Assumger.Sophira mostrarVolumen"
+  }
+  XF86AudioMute allow-when-locked=true repeat=false {
+    spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && gapplication action io.github.Assumger.Sophira mostrarVolumen"
+  }
+
+  // brillo
+  XF86MonBrightnessUp allow-when-locked=true cooldown-ms=100 {
+    spawn-sh "brightnessctl -q -c backlight set +5% && gapplication action io.github.Assumger.Sophira mostrarBrillo"
+  }
+  XF86MonBrightnessDown allow-when-locked=true cooldown-ms=100 {
+    spawn-sh "maximo=$(brightnessctl -c backlight max) && brightnessctl -q -c backlight --min-value=$(( (maximo + 19) / 20 )) set 5%- && gapplication action io.github.Assumger.Sophira mostrarBrillo"
+  }
+}

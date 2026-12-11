@@ -6,14 +6,14 @@ GtkWindow* crearVentanaAvisos(GtkApplication* app)
 {
     auto* ventana = GTK_WINDOW(gtk_application_window_new(app));
     gtk_layer_init_for_window(ventana);
-    gtk_layer_set_namespace(ventana, "nyanix-aviso");
+    gtk_layer_set_namespace(ventana, "sophira-aviso");
     gtk_layer_set_layer(ventana, GTK_LAYER_SHELL_LAYER_OVERLAY);
     gtk_layer_set_keyboard_mode(ventana, GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
     for (auto borde : {GTK_LAYER_SHELL_EDGE_BOTTOM, GTK_LAYER_SHELL_EDGE_RIGHT}) {
         gtk_layer_set_anchor(ventana, borde, true);
         gtk_layer_set_margin(ventana, borde, 20);
     }
-    gtk_window_set_title(ventana, "Notificaciones de Nyanix");
+    gtk_window_set_title(ventana, "Notificaciones de Sophira");
     gtk_widget_add_css_class(GTK_WIDGET(ventana), "aviso");
     
     gtk_window_set_default_size(ventana, 1, 1);

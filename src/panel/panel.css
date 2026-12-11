@@ -26,7 +26,7 @@ menubutton.reloj-panel > button:focus-visible {
     outline: 2px solid #d1b7e8;
     outline-offset: -2px;
 }
-popover.panel-nyanix > contents {
+popover.panel-sophira > contents {
     --fondoPanel: #2b2b2b;
     background: var(--fondoPanel);
     color: #ededed;
@@ -35,21 +35,21 @@ popover.panel-nyanix > contents {
     padding: 16px;
     box-shadow: none;
 }
-menubutton.reloj-panel > popover.panel-nyanix > contents {
+menubutton.reloj-panel > popover.panel-sophira > contents {
     --fondoPanel: #1e1b26;
 }
-popover.panel-nyanix label {
+popover.panel-sophira label {
     font-family: Inter, sans-serif;
     font-size: 15px;
     padding: 0;
 }
-popover.panel-nyanix stacksidebar,
-popover.panel-nyanix stacksidebar list {
+popover.panel-sophira stacksidebar,
+popover.panel-sophira stacksidebar list {
     background: transparent;
     border: none;
     box-shadow: none;
 }
-popover.panel-nyanix stacksidebar row {
+popover.panel-sophira stacksidebar row {
     min-height: 44px;
     margin: 2px 0;
     padding: 0 16px 0 48px;
@@ -61,32 +61,32 @@ popover.panel-nyanix stacksidebar row {
     color: #c8c8c8;
 }
 
-popover.panel-nyanix stacksidebar row:nth-child(1) {
+popover.panel-sophira stacksidebar row:nth-child(1) {
     background-image: -gtk-icontheme("x-office-calendar-symbolic");
 }
 
-popover.panel-nyanix stacksidebar row:nth-child(2) {
+popover.panel-sophira stacksidebar row:nth-child(2) {
     background-image: -gtk-icontheme("network-wireless-symbolic");
 }
 
-popover.panel-nyanix stacksidebar row:nth-child(3) {
+popover.panel-sophira stacksidebar row:nth-child(3) {
     background-image: -gtk-icontheme("preferences-system-symbolic");
 }
-popover.panel-nyanix stacksidebar row:hover {
+popover.panel-sophira stacksidebar row:hover {
     background-color: #242424;
 }
-popover.panel-nyanix stacksidebar row:selected {
+popover.panel-sophira stacksidebar row:selected {
     background-color: #484848;
     color: white;
 }
-popover.panel-nyanix stacksidebar row:selected:hover {
+popover.panel-sophira stacksidebar row:selected:hover {
     background-color: #404040;
 }
-popover.panel-nyanix stacksidebar row:focus-visible {
+popover.panel-sophira stacksidebar row:focus-visible {
     outline: 2px solid #eee;
     outline-offset: -2px;
 }
-popover.panel-nyanix calendar {
+popover.panel-sophira calendar {
     padding: 10px;
     border: 0;
     border-radius: 18px;
@@ -94,12 +94,12 @@ popover.panel-nyanix calendar {
     color: #eee9f3;
 }
 
-popover.panel-nyanix calendar > header {
+popover.panel-sophira calendar > header {
     padding-bottom: 4px;
     border: 0;
 }
 
-popover.panel-nyanix calendar > header button {
+popover.panel-sophira calendar > header button {
     min-width: 28px;
     min-height: 28px;
     padding: 0;
@@ -107,16 +107,16 @@ popover.panel-nyanix calendar > header button {
     background: transparent;
 }
 
-popover.panel-nyanix calendar > header button:hover {
+popover.panel-sophira calendar > header button:hover {
     background-color: #19161e;
 }
 
-popover.panel-nyanix calendar .day-name {
+popover.panel-sophira calendar .day-name {
     font-size: 12px;
     color: #c8bfd3;
 }
 
-popover.panel-nyanix calendar .day-number {
+popover.panel-sophira calendar .day-number {
     min-width: 36px;
     min-height: 36px;
     padding: 0;
@@ -124,56 +124,56 @@ popover.panel-nyanix calendar .day-number {
     box-shadow: none;
 }
 
-popover.panel-nyanix calendar .other-month {
+popover.panel-sophira calendar .other-month {
     color: #a198ac;
 }
 
-popover.panel-nyanix calendar .today:not(:selected) {
+popover.panel-sophira calendar .today:not(:selected) {
     background: radial-gradient(circle, transparent 14px, #cbb8ee 14px,
                                 #cbb8ee 15px, transparent 16px);
 }
 
-popover.panel-nyanix calendar .day-number:selected {
+popover.panel-sophira calendar .day-number:selected {
     background: radial-gradient(circle, #cbb8ee 15px, transparent 16px);
     color: #241c2e;
 }
 
-popover.panel-nyanix calendar .day-number:focus {
+popover.panel-sophira calendar .day-number:focus {
     outline: none;
 }
 
-popover.panel-nyanix calendar:focus-visible .day-number:focus,
-popover.panel-nyanix calendar > header button:focus-visible {
+popover.panel-sophira calendar:focus-visible .day-number:focus,
+popover.panel-sophira calendar > header button:focus-visible {
     outline: 2px solid #ffffff;
     outline-offset: -1px;
 }
-popover.panel-nyanix scale {
+popover.panel-sophira scale {
     padding: 10px 4px;
 }
 
-popover.panel-nyanix scale trough,
-popover.panel-nyanix scale highlight {
+popover.panel-sophira scale trough,
+popover.panel-sophira scale highlight {
     min-height: 16px;
     border: 0;
     border-radius: 8px;
     box-shadow: none;
 }
-popover.panel-nyanix .tarjetaAjustes {
+popover.panel-sophira .tarjetaAjustes {
     --fondoPanel: #211e28;
     background-color: var(--fondoPanel);
     border-radius: 18px;
     padding: 14px 16px;
 }
 
-popover.panel-nyanix .tarjetaAjustes scale trough {
+popover.panel-sophira .tarjetaAjustes scale trough {
     min-width: 155px;
     background-color: #332e41;
 }
 
-popover.panel-nyanix scale highlight {
+popover.panel-sophira scale highlight {
     background: #cbb8ee;
 }
-popover.panel-nyanix scale slider {
+popover.panel-sophira scale slider {
     min-width: 4px;
     min-height: 36px;
     margin: -10px 0;
@@ -185,10 +185,10 @@ popover.panel-nyanix scale slider {
     transition: background-color 120ms ease-out;
 }
 
-popover.panel-nyanix scale:hover slider {
+popover.panel-sophira scale:hover slider {
     background-color: #d6c3eb;
 }
-popover.panel-nyanix button.radio {
+popover.panel-sophira button.radio {
     min-width: 64px;
     min-height: 52px;
     padding: 0;
@@ -202,23 +202,23 @@ popover.panel-nyanix button.radio {
 }
 
 /* Redondeo el botón encendido para reconocerlo de un vistazo. */
-popover.panel-nyanix button.radio.encendido {
+popover.panel-sophira button.radio.encendido {
     background: #565656;
     border-radius: 28px;
 }
 
-popover.panel-nyanix button.radio:not(.encendido):hover {
+popover.panel-sophira button.radio:not(.encendido):hover {
     background: #211e29;
 }
 
-popover.panel-nyanix button.radio.encendido:hover {
+popover.panel-sophira button.radio.encendido:hover {
     background-color: #4b4b4b;
 }
 
-popover.panel-nyanix button.radio:active {
+popover.panel-sophira button.radio:active {
     border-radius: 10px;
 }
-popover.panel-nyanix button.radio:focus-visible {
+popover.panel-sophira button.radio:focus-visible {
     outline: 2px solid #eee;
     outline-offset: 2px;
 }
@@ -422,29 +422,29 @@ popover.panelHistorial .accionHistorial .detalleAccion {
     font-weight: 400;
     color: #c9bfce;
 }
-popover.panel-nyanix button.radio {
+popover.panel-sophira button.radio {
     padding: 0 10px;
 }
 
-popover.panel-nyanix button.radio .nombreConexion {
+popover.panel-sophira button.radio .nombreConexion {
     font-size: 13px;
     font-weight: 700;
 }
 
-popover.panel-nyanix button.radio .estadoConexion {
+popover.panel-sophira button.radio .estadoConexion {
     font-size: 12px;
     font-weight: 400;
     color: #c9c1d0;
 }
 
-popover.panel-nyanix button.radio.encendido {
+popover.panel-sophira button.radio.encendido {
     background-color: #3f325c;
 }
 
-popover.panel-nyanix button.radio.encendido:hover {
+popover.panel-sophira button.radio.encendido:hover {
     background-color: #392e42;
 }
-popover.panel-nyanix button.accionPanel {
+popover.panel-sophira button.accionPanel {
     min-width: 68px;
     min-height: 38px;
     padding: 0;
@@ -455,19 +455,19 @@ popover.panel-nyanix button.accionPanel {
     box-shadow: none;
 }
 
-popover.panel-nyanix button.accionPanel:hover {
+popover.panel-sophira button.accionPanel:hover {
     background: #25212c;
 }
 
-popover.panel-nyanix button.accionPanel:focus-visible {
+popover.panel-sophira button.accionPanel:focus-visible {
     outline: 2px solid #cbb8ee;
     outline-offset: -2px;
 }
-popover.panel-nyanix button.accionPanel:checked {
+popover.panel-sophira button.accionPanel:checked {
     background: #3f325c;
     color: #eaddff;
 }
 
-popover.panel-nyanix button.accionPanel:checked:hover {
+popover.panel-sophira button.accionPanel:checked:hover {
     background: #352a4d;
 }

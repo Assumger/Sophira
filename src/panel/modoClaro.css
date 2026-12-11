@@ -8,7 +8,7 @@ window.barra {
     background: #e4deeb;
 }
 
-popover.panel-nyanix > contents,
+popover.panel-sophira > contents,
 .lanzador .cuerpoLanzador,
 .indicadorNivel .capsulaNivel {
     background: #f1edf5;
@@ -17,7 +17,7 @@ popover.panel-nyanix > contents,
 
 menubutton.reloj-panel > button,
 menubutton.campanaAvisos > button,
-popover.panel-nyanix button.accionPanel,
+popover.panel-sophira button.accionPanel,
 popover.panelHistorial button.accionHistorial {
     background: #e4deeb;
     color: #30293b;
@@ -25,7 +25,7 @@ popover.panelHistorial button.accionHistorial {
 
 menubutton.reloj-panel > button:hover,
 menubutton.campanaAvisos > button:hover,
-popover.panel-nyanix button.accionPanel:hover,
+popover.panel-sophira button.accionPanel:hover,
 popover.panelHistorial button.accionHistorial:hover,
 .barra .espacios button:hover {
     background: #d8d0e1;
@@ -33,13 +33,13 @@ popover.panelHistorial button.accionHistorial:hover,
 
 menubutton.reloj-panel > button:checked,
 menubutton.campanaAvisos > button:checked,
-popover.panel-nyanix button.accionPanel:checked,
+popover.panel-sophira button.accionPanel:checked,
 popover.panelHistorial button.accionHistorial:checked {
     background: #d9c8f4;
     color: #392b4b;
 }
 
-popover.panel-nyanix button.accionPanel:checked:hover,
+popover.panel-sophira button.accionPanel:checked:hover,
 popover.panelHistorial button.accionHistorial:checked:hover {
     background: #cdb9e9;
 }
@@ -54,8 +54,8 @@ popover.panelHistorial button.accionHistorial:checked:hover {
     box-shadow: 0 0 0 1px #f1edf5;
 }
 
-popover.panel-nyanix calendar,
-popover.panel-nyanix .tarjetaAjustes,
+popover.panel-sophira calendar,
+popover.panel-sophira .tarjetaAjustes,
 popover.panelHistorial expander-widget.grupoHistorial,
 .aviso .tarjeta {
     --fondoPanel: #faf7fc;
@@ -64,37 +64,37 @@ popover.panelHistorial expander-widget.grupoHistorial,
     color: #292431;
 }
 
-popover.panel-nyanix calendar .day-name,
-popover.panel-nyanix calendar .other-month,
+popover.panel-sophira calendar .day-name,
+popover.panel-sophira calendar .other-month,
 popover.panelHistorial .detalleHistorial,
 popover.panelHistorial .historialVacio,
 popover.panelHistorial .detalleAccion {
     color: #665e70;
 }
 
-popover.panel-nyanix calendar > header button:hover,
+popover.panel-sophira calendar > header button:hover,
 popover.panelHistorial .grupoHistorial > box > title:hover,
 .aviso .tarjeta:hover {
     background: #e9e3ee;
 }
 
-popover.panel-nyanix calendar .today:not(:selected) {
+popover.panel-sophira calendar .today:not(:selected) {
     background: radial-gradient(circle, transparent 14px, #745699 14px,
                                 #745699 15px, transparent 16px);
 }
 
-popover.panel-nyanix calendar .day-number:selected {
+popover.panel-sophira calendar .day-number:selected {
     background: radial-gradient(circle, #745699 15px, transparent 16px);
     color: white;
 }
 
-popover.panel-nyanix .tarjetaAjustes scale trough,
+popover.panel-sophira .tarjetaAjustes scale trough,
 .indicadorNivel progressbar.vertical trough {
     background: #ded7e5;
 }
 
-popover.panel-nyanix .tarjetaAjustes scale highlight,
-popover.panel-nyanix .tarjetaAjustes scale slider,
+popover.panel-sophira .tarjetaAjustes scale highlight,
+popover.panel-sophira .tarjetaAjustes scale slider,
 .indicadorNivel progressbar.vertical progress {
     background: #745699;
 }
@@ -109,25 +109,25 @@ popover.panel-nyanix .tarjetaAjustes scale slider,
 }
 
 /* Los SVG de conexión ya traen el trazo claro. */
-popover.panel-nyanix button.radio {
+popover.panel-sophira button.radio {
     background: #514c59;
     color: #fff;
 }
 
-popover.panel-nyanix button.radio:not(.encendido):hover {
+popover.panel-sophira button.radio:not(.encendido):hover {
     background: #45404c;
 }
 
-popover.panel-nyanix button.radio.encendido {
+popover.panel-sophira button.radio.encendido {
     background: #695280;
     color: #fff;
 }
 
-popover.panel-nyanix button.radio.encendido:hover {
+popover.panel-sophira button.radio.encendido:hover {
     background: #59456e;
 }
 
-popover.panel-nyanix button.radio .estadoConexion {
+popover.panel-sophira button.radio .estadoConexion {
     color: #eee7f5;
 }
 
@@ -164,9 +164,9 @@ popover.panelHistorial .grupoHistorial .contadorGrupo,
 
 .aviso .tarjeta.critica .titulo { color: #fff; }
 
-popover.panel-nyanix button:focus-visible,
+popover.panel-sophira button:focus-visible,
 popover.panelHistorial .grupoHistorial:focus-visible > box > title,
-popover.panel-nyanix calendar:focus-visible .day-number:focus,
+popover.panel-sophira calendar:focus-visible .day-number:focus,
 menubutton > button:focus-visible,
 .lanzador entry:focus-within {
     outline: 2px solid #70508f;

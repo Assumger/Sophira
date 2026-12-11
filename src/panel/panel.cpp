@@ -9,12 +9,12 @@ namespace {
 gboolean recargarEstilo(gpointer datos)
 {
     auto* pantalla = gtk_widget_get_display(GTK_WIDGET(datos));
-    auto* estilo = GTK_CSS_PROVIDER(g_object_get_data(G_OBJECT(pantalla), "nyanix-estilo-panel"));
-    g_autofree char* ruta = g_build_filename(g_get_user_config_dir(), "nyanix", "panel.css", nullptr);
+    auto* estilo = GTK_CSS_PROVIDER(g_object_get_data(G_OBJECT(pantalla), "sophira-estilo-panel"));
+    g_autofree char* ruta = g_build_filename(g_get_user_config_dir(), "sophira", "panel.css", nullptr);
     if (g_file_test(ruta, G_FILE_TEST_IS_REGULAR))
         gtk_css_provider_load_from_path(estilo, ruta);
     else
-        gtk_css_provider_load_from_resource(estilo, "/nyanix/shell/panel/panel.css");
+        gtk_css_provider_load_from_resource(estilo, "/sophira/shell/panel/panel.css");
     return G_SOURCE_CONTINUE;
 }
 
@@ -28,14 +28,14 @@ void mostrarFechaActual(GtkWidget* panel, gpointer datos)
 
 void cargarEstilo(GdkDisplay* pantalla)
 {
-    if (g_object_get_data(G_OBJECT(pantalla), "nyanix-estilo-panel"))
+    if (g_object_get_data(G_OBJECT(pantalla), "sophira-estilo-panel"))
         return;
 
     auto* css = gtk_css_provider_new();
-    gtk_css_provider_load_from_resource(css, "/nyanix/shell/panel/panel.css");
+    gtk_css_provider_load_from_resource(css, "/sophira/shell/panel/panel.css");
     gtk_style_context_add_provider_for_display(
         pantalla, GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION + 1);
-    g_object_set_data_full(G_OBJECT(pantalla), "nyanix-estilo-panel", css, g_object_unref);
+    g_object_set_data_full(G_OBJECT(pantalla), "sophira-estilo-panel", css, g_object_unref);
 }
 void aplicarApariencia(GtkToggleButton* boton, GtkCssProvider* paleta)
 {
@@ -43,7 +43,7 @@ void aplicarApariencia(GtkToggleButton* boton, GtkCssProvider* paleta)
     const char* accion = claro ? "Cambiar a modo oscuro" : "Cambiar a modo claro";
 
     if (claro)
-        gtk_css_provider_load_from_resource(paleta, "/nyanix/shell/panel/modoClaro.css");
+        gtk_css_provider_load_from_resource(paleta, "/sophira/shell/panel/modoClaro.css");
     else
         gtk_css_provider_load_from_string(paleta, "");
 
@@ -70,7 +70,7 @@ GtkWidget* crearBotonApariencia()
     g_object_set_data_full(G_OBJECT(boton), "paletaClara", paleta, g_object_unref);
 
     g_autofree char* ruta = g_build_filename(
-        g_get_user_config_dir(), "nyanix", "apariencia", nullptr);
+        g_get_user_config_dir(), "sophira", "apariencia", nullptr);
     g_autofree char* guardado = nullptr;
     g_file_get_contents(ruta, &guardado, nullptr, nullptr);
     gtk_toggle_button_set_active(boton, g_strcmp0(guardado, "claro") != 0);
@@ -81,13 +81,13 @@ GtkWidget* crearBotonApariencia()
         aplicarApariencia(boton, GTK_CSS_PROVIDER(datos));
 
         g_autofree char* carpeta = g_build_filename(
-            g_get_user_config_dir(), "nyanix", nullptr);
+            g_get_user_config_dir(), "sophira", nullptr);
         g_autofree char* archivo = g_build_filename(carpeta, "apariencia", nullptr);
         const char* modo = gtk_toggle_button_get_active(boton) ? "oscuro" : "claro";
         g_autoptr(GError) error = nullptr;
 
         if (g_mkdir_with_parents(carpeta, 0700) != 0)
-            g_warning("No pude crear la carpeta de preferencias de Nyanix.");
+            g_warning("No pude crear la carpeta de preferencias de Sophira.");
         else if (!g_file_set_contents(archivo, modo, -1, &error))
             g_warning("No pude guardar la apariencia: %s", error->message);
     }), paleta);
@@ -105,7 +105,7 @@ GtkWidget* crearMenuReloj(GtkWidget* reloj)
 
     auto* panel = gtk_popover_new();
     gtk_popover_set_has_arrow(GTK_POPOVER(panel), false);
-    gtk_widget_add_css_class(panel, "panel-nyanix");
+    gtk_widget_add_css_class(panel, "panel-sophira");
     gtk_menu_button_set_popover(GTK_MENU_BUTTON(boton), panel);
     cargarEstilo(gtk_widget_get_display(boton));
     // Así puedo probar el CSS con el panel abierto.

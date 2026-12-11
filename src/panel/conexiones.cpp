@@ -166,7 +166,7 @@ struct Radio {
 void pintar(Radio* radio)
 {
     auto* boton = radio->boton;
-    const std::string recurso = std::string("/nyanix/shell/panel/") + radio->servicio.icono
+    const std::string recurso = std::string("/sophira/shell/panel/") + radio->servicio.icono
                                 + (radio->estado.activo ? "-activo.svg" : "-apagado.svg");
     auto* imagen = radio->imagen;
     gtk_label_set_text(radio->etiquetaEstado, radio->detalle.c_str());

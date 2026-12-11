@@ -1,5 +1,5 @@
 <gresources>
-  <gresource prefix="/nyanix/shell">
+  <gresource prefix="/sophira/shell">
     <file>estilos.css</file>
   </gresource>
 </gresources>

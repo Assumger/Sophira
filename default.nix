@@ -1,7 +1,7 @@
 { pkgs ? import <nixpkgs> { } }:
 
 pkgs.stdenv.mkDerivation {
-  name = "nyanix-shell-dev";
+  name = "sophira";
 
   src = pkgs.lib.fileset.toSource {
     root = ./.;
@@ -34,5 +34,5 @@ pkgs.stdenv.mkDerivation {
     gappsWrapperArgs+=(--prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.wireplumber pkgs.brightnessctl pkgs.libnotify ]})
   '';
 
-  meta.mainProgram = "nyanixShell";
+  meta.mainProgram = "sophira";
 }

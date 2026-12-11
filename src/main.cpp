@@ -150,7 +150,7 @@ static void mostrarModulo(GtkApplication* app, GtkWidget* contenido, GtkAlign po
     gtk_widget_add_css_class(GTK_WIDGET(ventana), "barra");
 
     gtk_layer_init_for_window(ventana);
-    gtk_layer_set_namespace(ventana, "nyanixShell");
+    gtk_layer_set_namespace(ventana, "sophira");
     gtk_layer_set_layer(ventana, GTK_LAYER_SHELL_LAYER_TOP);
     gtk_layer_set_keyboard_mode(ventana, GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
     gtk_layer_set_anchor(ventana, GTK_LAYER_SHELL_EDGE_TOP, true);
@@ -205,7 +205,7 @@ static void activar(GtkApplication* app, gpointer datos)
         return;
 
     auto* estilo = gtk_css_provider_new();
-    gtk_css_provider_load_from_resource(estilo, "/nyanix/shell/estilos.css");
+    gtk_css_provider_load_from_resource(estilo, "/sophira/shell/estilos.css");
     gtk_style_context_add_provider_for_display(
         gdk_display_get_default(), GTK_STYLE_PROVIDER(estilo),
         GTK_STYLE_PROVIDER_PRIORITY_APPLICATION
@@ -236,7 +236,7 @@ static void activar(GtkApplication* app, gpointer datos)
         g_printerr("%s\n", error->message);
         opciones.fallo = opciones.escuchar;
     } else if (opciones.escuchar) {
-        g_print("Nyanix ya recibe avisos en este bus.\n");
+        g_print("Sophira ya recibe avisos en este bus.\n");
     }
 
     if (!opciones.escuchar)
@@ -270,7 +270,7 @@ int main(int argc, char* argv[])
             const auto& modo = *static_cast<Opciones*>(datos);
 
             if (!modo.prueba && !modo.escuchar && !modo.probarVolumen && !modo.probarBrillo) {
-                g_application_set_application_id(aplicacion, "org.nyanix.Shell");
+                g_application_set_application_id(aplicacion, "io.github.Assumger.Sophira");
                 g_application_set_flags(aplicacion, G_APPLICATION_DEFAULT_FLAGS);
             }
 

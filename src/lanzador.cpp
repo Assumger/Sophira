@@ -125,7 +125,7 @@ Lanzador* crearLanzador(GtkApplication* app)
     lanzador->ventana = ventana;
 
     gtk_layer_init_for_window(ventana);
-    gtk_layer_set_namespace(ventana, "lanzadorNyanix");
+    gtk_layer_set_namespace(ventana, "lanzadorSophira");
     gtk_layer_set_layer(ventana, GTK_LAYER_SHELL_LAYER_OVERLAY);
     gtk_layer_set_keyboard_mode(ventana, GTK_LAYER_SHELL_KEYBOARD_MODE_EXCLUSIVE);
     gtk_layer_set_exclusive_zone(ventana, -1);
@@ -202,7 +202,7 @@ Lanzador* crearLanzador(GtkApplication* app)
         l->catalogoPendiente = true;
     }), lanzador);
 
-    g_object_set_data_full(G_OBJECT(ventana), "lanzadorNyanix", lanzador, [](gpointer datos) {
+    g_object_set_data_full(G_OBJECT(ventana), "lanzadorSophira", lanzador, [](gpointer datos) {
         auto* l = static_cast<Lanzador*>(datos);
         g_signal_handlers_disconnect_by_data(l->monitor, l);
         g_object_unref(l->monitor);
@@ -220,7 +220,7 @@ void abrirLanzador(GSimpleAction*, GVariant*, gpointer datos)
     Lanzador* lanzador = nullptr;
 
     for (GList* nodo = gtk_application_get_windows(app); nodo; nodo = nodo->next) {
-        lanzador = static_cast<Lanzador*>(g_object_get_data(G_OBJECT(nodo->data), "lanzadorNyanix"));
+        lanzador = static_cast<Lanzador*>(g_object_get_data(G_OBJECT(nodo->data), "lanzadorSophira"));
         if (lanzador)
             break;
     }

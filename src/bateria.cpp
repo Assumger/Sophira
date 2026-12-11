@@ -62,7 +62,7 @@ void notificar(const char* urgencia, const char* titulo, const char* mensaje)
     g_autoptr(GError) error = nullptr;
     g_autoptr(GSubprocess) proceso = g_subprocess_new(
         G_SUBPROCESS_FLAGS_NONE, &error,
-        "notify-send", "-a", "Nyanix Shell", "-u", urgencia, titulo, mensaje, nullptr
+        "notify-send", "-a", "Sophira", "-u", urgencia, titulo, mensaje, nullptr
     );
 
     if (!proceso)

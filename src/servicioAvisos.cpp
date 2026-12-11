@@ -203,7 +203,7 @@ struct PanelHistorial {
         gtk_menu_button_set_child(GTK_MENU_BUTTON(boton), GTK_WIDGET(capas));
 
         gtk_popover_set_has_arrow(GTK_POPOVER(panel), false);
-        gtk_widget_add_css_class(panel, "panel-nyanix");
+        gtk_widget_add_css_class(panel, "panel-sophira");
         gtk_widget_add_css_class(panel, "panelHistorial");
         gtk_menu_button_set_popover(GTK_MENU_BUTTON(boton), panel);
 
@@ -359,7 +359,7 @@ struct Aviso {
 };
 
 struct Servicio {
-    NyanixNotifications* interfaz;
+    SophiraNotifications* interfaz;
     GtkWindow* ventana;
     std::map<guint, Aviso> activos;
     guint siguiente = 0;
@@ -394,7 +394,7 @@ void cerrar(Aviso& aviso, guint motivo)
     g_clear_handle_id(&aviso.temporizador, g_source_remove);
     retirarTarjeta(aviso);
     servicio.activos.erase(id);
-    nyanix_notifications_emit_notification_closed(servicio.interfaz, id, motivo);
+    sophira_notifications_emit_notification_closed(servicio.interfaz, id, motivo);
 }
 GIcon* leerImagenAviso(GVariant* pistas)
 {
@@ -442,7 +442,7 @@ GIcon* buscarIconoAviso(const char* nombre)
         return g_themed_icon_new(nombre);
     return nullptr;
 }
-gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
+gboolean recibir(SophiraNotifications* interfaz, GDBusMethodInvocation* llamada,
                  const char* app, guint reemplazo, const char* nombreIcono, const char* titulo,
                  const char* cuerpo, const char* const*, GVariant* pistas,
                  gint duracion, Servicio* servicio)
@@ -535,11 +535,11 @@ gboolean recibir(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
     }
     if (aviso.tarjeta)
         gtk_window_present(servicio->ventana);
-    nyanix_notifications_complete_notify(interfaz, llamada, aviso.id);
+    sophira_notifications_complete_notify(interfaz, llamada, aviso.id);
     return TRUE;
 }
 
-gboolean cerrarPorId(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada,
+gboolean cerrarPorId(SophiraNotifications* interfaz, GDBusMethodInvocation* llamada,
                      guint id, Servicio* servicio)
 {
     auto encontrado = servicio->activos.find(id);
@@ -549,21 +549,21 @@ gboolean cerrarPorId(NyanixNotifications* interfaz, GDBusMethodInvocation* llama
         return TRUE;
     }
     cerrar(encontrado->second, 3); // Lo retiró la aplicación.
-    nyanix_notifications_complete_close_notification(interfaz, llamada);
+    sophira_notifications_complete_close_notification(interfaz, llamada);
     return TRUE;
 }
 
-gboolean capacidades(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada, gpointer)
+gboolean capacidades(SophiraNotifications* interfaz, GDBusMethodInvocation* llamada, gpointer)
 {
     const char* lista[] = {"body", nullptr};
-    nyanix_notifications_complete_get_capabilities(interfaz, llamada, lista);
+    sophira_notifications_complete_get_capabilities(interfaz, llamada, lista);
     return TRUE;
 }
 
-gboolean informacion(NyanixNotifications* interfaz, GDBusMethodInvocation* llamada, gpointer)
+gboolean informacion(SophiraNotifications* interfaz, GDBusMethodInvocation* llamada, gpointer)
 {
-    nyanix_notifications_complete_get_server_information(interfaz, llamada,
-        "Nyanix Shell", "Nyanix", "0.1", "1.2");
+    sophira_notifications_complete_get_server_information(interfaz, llamada,
+        "Sophira", "Sophira", "0.1", "1.2");
     return TRUE;
 }
 
@@ -576,7 +576,7 @@ bool iniciarServicioAvisos(GtkApplication* app, GError** error, GtkWidget** boto
         return false;
 
     g_autoptr(GDBusInterfaceSkeleton) interfaz =
-        G_DBUS_INTERFACE_SKELETON(nyanix_notifications_skeleton_new());
+        G_DBUS_INTERFACE_SKELETON(sophira_notifications_skeleton_new());
     if (!g_dbus_interface_skeleton_export(interfaz, bus,
             "/org/freedesktop/Notifications", error))
         return false;
@@ -600,7 +600,7 @@ bool iniciarServicioAvisos(GtkApplication* app, GError** error, GtkWidget** boto
         g_simple_action_new_stateful("noMolestar", nullptr, g_variant_new_boolean(false));
     g_action_map_add_action(G_ACTION_MAP(app), G_ACTION(noMolestar));
     auto* ventana = crearVentanaAvisos(app);
-    auto* servicio = new Servicio{NYANIX_NOTIFICATIONS(g_steal_pointer(&interfaz)), ventana, {}};
+    auto* servicio = new Servicio{SOPHIRA_NOTIFICATIONS(g_steal_pointer(&interfaz)), ventana, {}};
     if (botonHistorial) {
         servicio->panelHistorial = std::make_unique<PanelHistorial>(servicio->historial);
         *botonHistorial = servicio->panelHistorial->boton;

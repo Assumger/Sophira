@@ -101,7 +101,7 @@ void alCambiarConexion(pa_context* contexto, void* datos)
 
 void conectar(Audio* audio)
 {
-    audio->contexto = pa_context_new(pa_glib_mainloop_get_api(audio->bucle), "Nyanix Shell");
+    audio->contexto = pa_context_new(pa_glib_mainloop_get_api(audio->bucle), "Sophira");
     if (!audio->contexto) {
         reintentar(audio);
         return;

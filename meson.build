@@ -1,23 +1,23 @@
-project('nyanixShell', 'c', 'cpp', default_options: ['cpp_std=c++20'])
+project('sophira', 'c', 'cpp', default_options: ['cpp_std=c++20'])
 
 gnome = import('gnome')
 recursos = gnome.compile_resources(
-  'nyanix-recursos',
+  'sophira-recursos',
   'recursos.xml',
   source_dir: '.',
-  c_name: 'nyanix_shell',
+  c_name: 'sophira_shell',
 )
 
 protocolo_avisos = gnome.gdbus_codegen(
   'protocolo-avisos', 'src/notificaciones.xml',
   interface_prefix: 'org.freedesktop.',
-  namespace: 'Nyanix',
+  namespace: 'Sophira',
 )
 
 subdir('src/panel')
 
 executable(
-  'nyanixShell', fuentes_panel,
+  'sophira', fuentes_panel,
   'src/main.cpp',
   'src/lanzador.cpp',
   'src/aviso.cpp',
