@@ -60,7 +60,7 @@ cd ~/Sophira
 meson setup compilacion --prefix=/usr/local --buildtype=release
 meson compile -C compilacion
 sudo meson install -C compilacion --no-rebuild
-sophira --help
+command -v sophira
 ```
 
 Si ya tienes el repositorio, empieza en `cd ~/Sophira`.

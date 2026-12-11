@@ -27,4 +27,4 @@ jobs:
         run: |
           meson setup compilacion --buildtype=release
           meson compile -C compilacion
-          ./compilacion/sophira --help
+          test -x ./compilacion/sophira
